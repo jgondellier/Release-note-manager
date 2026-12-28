@@ -152,7 +152,9 @@ et utiliser les connexions Jira / Confluence enregistrées (leurs secrets ne son
   (voir § 9). Pour la partager sur le réseau, limitez l'accès aux postes autorisés
   (`Require ip 10.1.2.0/24`…) ou placez-la derrière une authentification du serveur web.
 - Les écrans *Mises à jour* et *Sauvegarde* restent réservés au poste lui-même (127.0.0.1), sauf
-  `RNM_UPDATE_ALLOW_REMOTE=1`.
+  `RNM_UPDATE_ALLOW_REMOTE=1`. Ils s'ouvrent avec `localhost`, `127.0.0.1` ou un nom déclaré dans
+  `RNM_UPDATE_HOSTS` (`release-notes.local` par défaut, séparés par des virgules) : tout autre nom est refusé,
+  pour qu'un site malveillant ouvert sur le poste ne puisse pas les atteindre (« DNS rebinding »).
 - Les actions de modification restent protégées contre le CSRF (jeton dans chaque formulaire).
 
 ## 8. Démarrage en local
@@ -457,7 +459,8 @@ RNM_UPDATE_PHP_BINARY=C:/EasyPHP/eds-binaries/php/php829vs16x64/php.exe   # sous
 ```
 
 L'écran n'est accessible **que depuis le poste lui-même** (127.0.0.1), car il lance des commandes sur ce poste
-(`RNM_UPDATE_ALLOW_REMOTE=1` pour lever la restriction, déconseillé). Autres réglages : variables
+(`RNM_UPDATE_ALLOW_REMOTE=1` pour lever la restriction, déconseillé). Avec un VirtualHost d'un autre nom que `release-notes.local`,
+déclarez ce nom dans `RNM_UPDATE_HOSTS` (`.env.local`). Autres réglages : variables
 `RNM_UPDATE_*` commentées dans `.env` (proxy, certificat d'entreprise, Composer, délais).
 
 Si le journal reste « En attente » : vérifiez `RNM_UPDATE_PHP_BINARY` et `var/local-updates/worker.log`, ou

@@ -73,6 +73,21 @@ final class LocalUpdateTest extends WebTestCaseBase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /** DNS rebinding : la requête vient bien du poste, mais avec le nom de domaine d'un site tiers. */
+    public function testOnlyLocalHostNamesAreAccepted(): void
+    {
+        foreach (['/updates', '/backups'] as $path) {
+            foreach (['pirate.example', 'localhost.pirate.example', '127.0.0.1.pirate.example', 'release-notes.local.pirate.example'] as $host) {
+                $this->client->request('GET', $path, server: ['HTTP_HOST' => $host]);
+                self::assertResponseStatusCodeSame(403, $path.' '.$host);
+            }
+            foreach (['localhost:8000', '127.0.0.1:8000', '[::1]:8000', 'release-notes.local'] as $host) {
+                $this->client->request('GET', $path, server: ['HTTP_HOST' => $host]);
+                self::assertResponseIsSuccessful($path.' '.$host);
+            }
+        }
+    }
+
     public function testFullUpdateOfTheInstallation(): void
     {
         $install = $this->tmp('rnm');
