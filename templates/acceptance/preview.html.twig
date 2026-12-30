@@ -7,7 +7,7 @@
 <div class="page-header">
     <div>
         <h1>Aperçu — PV de recette</h1>
-        <p class="muted">Titre de la page Confluence : <strong>{{ page_title }}</strong>, publiée sous la page de regroupement de la version.</p>
+        <p class="muted">Titre de la page Confluence : <strong>{{ page_title }}</strong>{{ atlassian_api ? ', publiée sous la page de regroupement de la version' }}.</p>
     </div>
 </div>
 <div class="editor-toolbar">
@@ -15,7 +15,8 @@
         <a class="btn btn-sm btn-ghost{{ html ? ' active' }}" href="{{ path('acceptance_preview', {id: release.id}) }}">Aperçu web</a>
         <a class="btn btn-sm btn-ghost{{ storage ? ' active' }}" href="{{ path('acceptance_preview_storage', {id: release.id}) }}">Source Confluence</a>
         <a class="btn btn-sm btn-secondary" href="{{ path('acceptance_edit', {id: release.id}) }}">← Modifier le PV</a>
-        {% if not release.archived %}<a class="btn btn-sm btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
+        <a class="btn btn-sm btn-{{ atlassian_api ? 'ghost' : 'primary' }}" href="{{ path('release_confluence', {id: release.id, format: 'acceptance'}) }}">Copier pour Confluence</a>
+        {% if atlassian_api and not release.archived %}<a class="btn btn-sm btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
     </div>
 </div>
 {% if html %}

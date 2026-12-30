@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+{% import '_components/ui.html.twig' as ui %}
+
+{% block title %}Import d'une liste — {{ project.name }}{% endblock %}
+{% block breadcrumbs %}<a href="{{ path('release_index') }}">Release notes</a> › <a href="{{ path('release_new') }}">Nouvelle</a> › {{ project.name }}{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h1>Nouvelle release de {{ project.name }}</h1>
+        <p class="muted">Les tickets viennent d'un export CSV ou d'une liste collée : aucun appel à Jira.</p>
+    </div>
+</div>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if existing %}
+    <div class="alert alert-info">Une release existe déjà pour la version {{ existing.jiraVersionName }} : <a href="{{ path('release_show', {id: existing.id}) }}">ouvrir la release</a> ou <a href="{{ path('release_list_update', {id: existing.id}) }}">mettre à jour ses tickets</a>.</div>
+{% endif %}
+
+<form method="post" action="#apercu" enctype="multipart/form-data">
+    <input type="hidden" name="_token" value="{{ csrf_token('list-import-' ~ project.id) }}">
+    <div class="grid grid-2">
+        <section class="card">
+            <h2>Version</h2>
+            <div class="field">
+                <label for="list-version">Nom de la version</label>
+                <input type="text" id="list-version" name="version" value="{{ data.version }}" maxlength="100" required placeholder="2.4.0">
+            </div>
+            <div class="field">
+                <label for="list-date">Date de mise en production</label>
+                <input type="date" id="list-date" name="release_date" value="{{ data.release_date }}">
+            </div>
+            <div class="field">
+                <label for="list-title">Titre éditorial</label>
+                <input type="text" id="list-title" name="title" value="{{ data.title }}" maxlength="255" placeholder="{{ project.name }} — version …">
+                <p class="small muted">Facultatif : « {{ project.name }} — version … » par défaut.</p>
+            </div>
+        </section>
+        <section class="card">
+            <h2>Tickets</h2>
+            {% include 'ticket_list/_fields.html.twig' %}
+        </section>
+    </div>
+
+    {% if preview %}
+    <section class="card" id="apercu">
+        <h2>Regroupement proposé <span class="badge badge-neutral">{{ preview.issueCount }} ticket(s)</span></h2>
+        {% include 'ticket_list/_warnings.html.twig' %}
+        {% if preview.issueCount == 0 %}
+            <div class="alert alert-warning">Aucun ticket reconnu. Vous pouvez tout de même créer la release et rédiger des sections manuelles.</div>
+        {% endif %}
+        {% set issues_by_key = preview.issuesByKey %}
+        {% for plan in preview.plans %}
+            <details class="plan"{{ loop.index <= 3 ? ' open' }}>
+                <summary>
+                    <strong>{{ plan.title }}</strong>
+                    {{ ui.category(plan.category) }}
+                    {{ ui.badge(plan.sourceType.value == 'epic' ? 'Epic ' ~ plan.sourceKey : (plan.sourceType.value == 'label' ? 'Étiquette ' ~ plan.sourceKey : 'Par type'), 'neutral') }}
+                    <span class="small muted">{{ plan.issueKeys|length }} ticket(s)</span>
+                </summary>
+                <ul class="ticket-mini">
+                    {% for key in plan.issueKeys %}
+                        {% set i = issues_by_key[key] %}
+                        <li><code>{{ key }}</code> <span class="badge badge-neutral">{{ i.issueType }}</span> {{ i.summary }} <span class="small muted">({{ i.status ?? 'statut inconnu' }})</span></li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    <div class="form-actions sticky-actions">
+        {% if preview %}
+            <button type="submit" name="action" value="import" class="btn btn-primary">Créer le brouillon</button>
+            <button type="submit" name="action" value="preview" class="btn btn-secondary">Analyser à nouveau</button>
+        {% else %}
+            <button type="submit" name="action" value="preview" class="btn btn-primary">Analyser la liste</button>
+        {% endif %}
+        <a class="btn btn-ghost" href="{{ path('release_new') }}">Annuler</a>
+    </div>
+</form>
+{% endblock %}

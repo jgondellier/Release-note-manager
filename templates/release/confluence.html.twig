@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Copier pour Confluence — {{ release.title }}{% endblock %}
+{% block breadcrumbs %}<a href="{{ path('release_show', {id: release.id}) }}">{{ release.title }}</a> › Copier pour Confluence{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h1>Copier pour Confluence — {{ format.label }}</h1>
+        <p class="muted">Copiez le titre, puis le contenu, et collez-les dans une page Confluence ouverte en modification.</p>
+    </div>
+</div>
+
+<div class="editor-toolbar">
+    <nav class="tabs" aria-label="Formats">
+        {% for f in formats %}
+            <a class="tab{{ f == format ? ' active' }}" href="{{ path('release_confluence', {id: release.id, format: f.value}) }}">{{ f.label }}</a>
+        {% endfor %}
+    </nav>
+    <div class="toolbar-right">
+        {% if format.isReleaseNote %}<a class="btn btn-sm btn-ghost" href="{{ path('release_email', {id: release.id, format: format.value}) }}">✉ E-mail</a>{% endif %}
+        <a class="btn btn-sm btn-secondary" href="{{ path('release_show', {id: release.id}) }}">← Éditeur</a>
+    </div>
+</div>
+
+{% if warnings is not empty %}
+<details class="callout callout-warning">
+    <summary><strong>{{ warnings|length }} point(s) d'attention éditoriale</strong> (non copiés)</summary>
+    <ul class="small">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+
+<section class="card">
+    <div class="field">
+        <label for="page-title">1. Titre de la page</label>
+        <input type="text" id="page-title" value="{{ page_title }}" readonly data-select-on-focus>
+    </div>
+    <p><strong>2. Contenu de la page</strong></p>
+    <button type="button" class="btn btn-primary" data-copy-email="#paste-frame" data-copy-done="Copié ✔ — collez dans la page Confluence">⧉ Copier pour Confluence</button>
+    <p class="small muted">Collez avec Ctrl+V dans l'éditeur de la page (pas « coller sans mise en forme »). Pour un sommaire, ajoutez ensuite la macro <em>Sommaire</em> en haut de la page.</p>
+</section>
+
+<section class="card">
+    <div class="card-header"><h2>Aperçu du contenu copié</h2></div>
+    <iframe id="paste-frame" class="email-frame" title="Aperçu du contenu copié" sandbox="allow-same-origin allow-popups" srcdoc="{{ include('release/_confluence_frame.html.twig')|e('html_attr') }}"></iframe>
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+<style>.email-frame { width: 100%; min-height: 600px; border: 1px solid #dfe1e6; border-radius: 8px; background: #fff; }</style>
+{% endblock %}

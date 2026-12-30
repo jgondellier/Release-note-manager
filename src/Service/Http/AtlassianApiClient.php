@@ -36,6 +36,8 @@ class AtlassianApiClient
         private readonly SecretEncryptionService $encryption,
         private readonly HttpClientOptionsProvider $optionsProvider,
         private readonly LoggerInterface $integrationLogger,
+        #[Autowire(param: 'app.atlassian_api')]
+        private readonly bool $enabled = true,
     ) {
     }
 
@@ -176,6 +178,9 @@ class AtlassianApiClient
      */
     private function send(ExternalConnection $connection, string $method, string $path, array $options): array
     {
+        if (!$this->enabled) {
+            throw ExternalApiException::configuration('Les API Jira et Confluence sont désactivées (RNM_ATLASSIAN_API=0).');
+        }
         if (!$connection->isActive()) {
             throw ExternalApiException::configuration(sprintf('La connexion « %s » est désactivée.', $connection->getName()));
         }

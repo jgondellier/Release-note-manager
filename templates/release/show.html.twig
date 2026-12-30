@@ -15,24 +15,26 @@
         <p class="header-meta">
             {{ ui.release_status(release.status) }}
             <span>{{ release.project.name }}</span>
-            <span>· Version Jira <strong>{{ release.jiraVersionName }}</strong> {{ release.jiraVersionReleased ? ui.badge('livrée', 'success') : ui.badge('non livrée', 'info') }}</span>
+            <span>· Version <strong>{{ release.jiraVersionName }}</strong> {% if not release.fromList %}{{ release.jiraVersionReleased ? ui.badge('livrée', 'success') : ui.badge('non livrée', 'info') }}{% endif %}</span>
             {% if release.releaseDate %}<span>· Mise en production : {{ release.releaseDate|date('d/m/Y') }}</span>{% endif %}
         </p>
     </div>
     <div class="actions">
         {% if editable %}
             <a class="btn btn-secondary" href="{{ path('release_edit', {id: release.id}) }}">Informations et introductions</a>
-            <a class="btn btn-secondary" href="{{ path('release_refresh', {id: release.id}) }}">⟳ Actualiser depuis Jira</a>
+            {% if atlassian_api and not release.fromList %}<a class="btn btn-secondary" href="{{ path('release_refresh', {id: release.id}) }}">⟳ Actualiser depuis Jira</a>{% endif %}
+            <a class="btn btn-secondary" href="{{ path('release_list_update', {id: release.id}) }}">Mettre à jour les tickets</a>
         {% endif %}
         <a class="btn btn-secondary" href="{{ path('release_preview', {id: release.id, format: 'it'}) }}">Prévisualiser</a>
         <a class="btn btn-secondary" href="{{ path('release_email', {id: release.id, format: 'communication'}) }}">✉ E-mail</a>
         <a class="btn btn-secondary" href="{{ path('acceptance_edit', {id: release.id}) }}">{{ release.acceptanceReport ? 'PV de recette' : '＋ PV de recette' }}</a>
-        {% if editable %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
+        <a class="btn btn-{{ atlassian_api ? 'secondary' : 'primary' }}" href="{{ path('release_confluence', {id: release.id}) }}">Copier pour Confluence</a>
+        {% if atlassian_api %}{% if editable %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}{% endif %}
         <details class="dropdown">
             <summary class="btn btn-ghost" aria-label="Autres actions">⋯</summary>
             <div class="dropdown-menu">
                 <a href="{{ path('publication_history', {id: release.id}) }}">Historique de publication</a>
-                {% if editable %}<a href="{{ path('release_duplicate', {id: release.id}) }}">Dupliquer vers une autre version</a>{% endif %}
+                {% if editable and atlassian_api %}<a href="{{ path('release_duplicate', {id: release.id}) }}">Dupliquer vers une autre version</a>{% endif %}
                 {% if editable %}
                     {{ ui.post_button(path('release_archive', {id: release.id}), 'release-archive-' ~ release.id, 'Archiver', 'link', 'Archiver cette release ? Elle passera en lecture seule.') }}
                 {% else %}
@@ -47,7 +49,7 @@
 {% if release.archived %}
     <div class="alert alert-info">Release archivée le {{ release.archivedAt|date('d/m/Y') }} : lecture seule. Désarchivez-la pour la modifier ou la republier.</div>
 {% endif %}
-{% if release.lastSyncError %}
+{% if atlassian_api and release.lastSyncError %}
     <div class="alert alert-danger"><strong>Dernière synchronisation Jira en échec :</strong> {{ release.lastSyncError }}</div>
 {% endif %}
 {% if release.flaggedTickets is not empty %}
@@ -59,7 +61,7 @@
     <div><span class="muted small">Tickets</span><strong>{{ release.tickets|length - release.excludedTickets|length }}</strong></div>
     <div><span class="muted small">Non classés</span><strong>{{ release.unassignedTickets|length }}</strong></div>
     <div>
-        <span class="muted small">Dernière synchro Jira</span>
+        <span class="muted small">{{ (release.lastSyncReport.type ?? '') == 'list' ? 'Dernier import de tickets' : 'Dernière synchro Jira' }}</span>
         <strong>{{ release.lastSyncedAt ? release.lastSyncedAt|date('d/m/Y H:i') : '—' }}</strong>
         {% if release.lastSyncReport %}
             {% set r = release.lastSyncReport %}
@@ -97,7 +99,7 @@
 </div>
 
 {% if sections is empty %}
-    {{ ui.empty('Aucune section', 'Ajoutez une section manuelle ou actualisez depuis Jira.', editable ? path('section_new', {id: release.id}) : null, 'Ajouter une section') }}
+    {{ ui.empty('Aucune section', 'Ajoutez une section manuelle ou importez des tickets.', editable ? path('section_new', {id: release.id}) : null, 'Ajouter une section') }}
 {% endif %}
 
 <div class="section-list"{% if editable %} data-sortable data-reorder-url="{{ path('section_reorder', {id: release.id}) }}" data-reorder-token="{{ csrf_token('section-reorder-' ~ release.id) }}"{% endif %}>
@@ -180,7 +182,13 @@
 </section>
 
 <div class="grid grid-2">
-    {% if editable %}
+    {% if editable and (not atlassian_api or release.fromList) %}
+    <section class="card" id="tickets">
+        <h2>Ajouter des tickets</h2>
+        <p class="small muted">Collez une ou plusieurs lignes « clé résumé », ou déposez un nouvel export CSV.</p>
+        <a class="btn btn-secondary" href="{{ path('release_list_update', {id: release.id}) }}">Ajouter ou mettre à jour</a>
+    </section>
+    {% elseif editable %}
     <section class="card" id="tickets">
         <h2>Ajouter un ticket Jira</h2>
         <form method="post" action="{{ path('ticket_add', {id: release.id}) }}" class="form-inline">

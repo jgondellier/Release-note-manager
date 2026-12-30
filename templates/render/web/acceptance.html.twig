@@ -116,7 +116,7 @@
                 <thead><tr><th>Clé</th><th>Type</th><th>Résumé</th><th>Statut</th>{% if cov_summary is not null %}<th>Couverture Octane</th>{% endif %}</tr></thead>
                 <tbody>
                 {% for i in scope %}
-                    <tr><td class="rn-nowrap"><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.key }}</a></td><td>{{ i.type }}</td><td>{{ i.summary }}</td><td><span class="rn-status{{ i.statusCategory == 'done' ? ' is-done' }}">{{ i.status }}</span></td>{% if cov_summary is not null %}{% set h = rn_coverage_health(i.coverage ?? null) %}<td class="rn-health rn-health-{{ h }}"><span class="rn-health-label">{{ rn_coverage_levels()[h].label }}</span>{{ m.coverage(i.coverage ?? null) }}</td>{% endif %}</tr>
+                    <tr><td class="rn-nowrap">{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.key }}</a>{% else %}{{ i.key }}{% endif %}</td><td>{{ i.type }}</td><td>{{ i.summary }}</td><td><span class="rn-status{{ i.statusCategory == 'done' ? ' is-done' }}">{{ i.status }}</span></td>{% if cov_summary is not null %}{% set h = rn_coverage_health(i.coverage ?? null) %}<td class="rn-health rn-health-{{ h }}"><span class="rn-health-label">{{ rn_coverage_levels()[h].label }}</span>{{ m.coverage(i.coverage ?? null) }}</td>{% endif %}</tr>
                 {% endfor %}
                 </tbody>
             </table>
@@ -129,7 +129,7 @@
         {% for t in tests %}
             <div class="rn-card rn-test">
                 <div class="rn-test-head">
-                    <a href="{{ t.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ t.key }}</strong></a>
+                    {% if t.url %}<a href="{{ t.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ t.key }}</strong></a>{% else %}<strong>{{ t.key }}</strong>{% endif %}
                     <span>{{ t.summary }}</span>
                     <span class="rn-status{{ t.statusCategory == 'done' ? ' is-done' }}">{{ t.status }}</span>
                 </div>
@@ -157,7 +157,7 @@
                     <tbody>
                     {% for a in group.items %}
                         <tr>
-                            <td class="rn-nowrap"><a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.key }}</a></td>
+                            <td class="rn-nowrap">{% if a.url %}<a href="{{ a.url }}" target="_blank" rel="noopener noreferrer">{{ a.key }}</a>{% else %}{{ a.key }}{% endif %}</td>
                             <td>{{ a.summary }}</td>
                             <td>{% if (a.origin ?? 'version') == 'linked' %}Liée à {{ a.linkedFrom|join(', ')|rn_inline }}{% else %}Version{% if a.linkedFrom|default([]) is not empty %}<br><span class="rn-na">liée à {{ a.linkedFrom|join(', ')|rn_inline }}</span>{% endif %}{% endif %}</td>
                             <td>{{ a.priority }}</td>

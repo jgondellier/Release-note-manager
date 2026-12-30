@@ -31,6 +31,8 @@ class Release
 {
     use TimestampableTrait;
 
+    private const LIST_VERSION_PREFIX = 'liste-';
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -366,6 +368,21 @@ class Release
     public function getLastSyncError(): ?string
     {
         return $this->lastSyncError;
+    }
+
+    /**
+     * Identifiant de version d'une release créée sans Jira (liste de tickets) : stable pour un même nom,
+     * et jamais confondu avec un identifiant Jira, qui est numérique.
+     */
+    public static function listVersionId(string $versionName): string
+    {
+        return self::LIST_VERSION_PREFIX . sha1(mb_strtolower(trim($versionName)));
+    }
+
+    /** Release créée à partir d'une liste de tickets, sans version Jira connue. */
+    public function isFromList(): bool
+    {
+        return str_starts_with($this->jiraVersionId, self::LIST_VERSION_PREFIX);
     }
 
     /** @param array<string, mixed> $report */

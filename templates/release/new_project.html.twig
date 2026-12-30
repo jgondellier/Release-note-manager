@@ -6,17 +6,21 @@
 
 {% block body %}
 <div class="page-header"><h1>Nouvelle release note</h1></div>
-{% include 'release/_steps.html.twig' with {step: 1} %}
+{% if atlassian_api %}{% include 'release/_steps.html.twig' with {step: 1} %}{% endif %}
 
 {% if projects is empty %}
     {{ ui.empty('Aucun projet actif', 'Créez et configurez un projet avant de créer une release note.', path('project_new'), 'Créer un projet') }}
 {% else %}
 <div class="project-grid">
     {% for project in projects %}
-        <a class="project-tile" href="{{ path('release_new_versions', {id: project.id}) }}">
+        <a class="project-tile" href="{{ path(atlassian_api and project.jiraConnection ? 'release_new_versions' : 'release_list_import', {id: project.id}) }}">
             <div class="project-tile-head"><strong>{{ project.name }}</strong><span class="badge badge-neutral">{{ project.code }}</span></div>
+            {% if atlassian_api %}
             <div class="small muted">Jira : {{ project.jiraProjectKey }} ({{ project.jiraConnection ? project.jiraConnection.name : 'connexion manquante' }})</div>
             <div class="small muted">{{ project.configuredTargets|length }} instance(s) Confluence configurée(s)</div>
+            {% else %}
+            <div class="small muted">Clé Jira : {{ project.jiraProjectKey }}</div>
+            {% endif %}
             <span class="tile-cta">Choisir ce projet →</span>
         </a>
     {% endfor %}

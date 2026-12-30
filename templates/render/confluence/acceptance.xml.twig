@@ -79,7 +79,7 @@
 <table><tbody>
 <tr><th>Clé</th><th>Type</th><th>Résumé</th><th>Statut</th>{% if cov_summary is not null %}<th>Couverture Octane</th>{% endif %}</tr>
 {% for i in scope %}
-<tr><td><a href="{{ i.url }}">{{ i.key }}</a></td><td>{{ i.type }}</td><td>{{ i.summary }}</td><td>{{ c.status(i.status ?? '?', i.statusCategory == 'done' ? 'Green' : 'Grey') }}</td>{% if cov_summary is not null %}{% set h = rn_coverage_health(i.coverage ?? null) %}{% set hl = {passed: 'green', failed: 'red', warning: 'yellow', none: 'grey'}[h] %}<td class="highlight-{{ hl }}" data-highlight-colour="{{ hl }}">{{ c.status(rn_coverage_levels()[h].label, rn_coverage_levels()[h].colour) }} {{ m.coverage(i.coverage ?? null) }}</td>{% endif %}</tr>
+<tr><td>{% if i.url %}<a href="{{ i.url }}">{{ i.key }}</a>{% else %}{{ i.key }}{% endif %}</td><td>{{ i.type }}</td><td>{{ i.summary }}</td><td>{{ c.status(i.status ?? '?', i.statusCategory == 'done' ? 'Green' : 'Grey') }}</td>{% if cov_summary is not null %}{% set h = rn_coverage_health(i.coverage ?? null) %}{% set hl = {passed: 'green', failed: 'red', warning: 'yellow', none: 'grey'}[h] %}<td class="highlight-{{ hl }}" data-highlight-colour="{{ hl }}">{{ c.status(rn_coverage_levels()[h].label, rn_coverage_levels()[h].colour) }} {{ m.coverage(i.coverage ?? null) }}</td>{% endif %}</tr>
 {% endfor %}
 </tbody></table>
 {% endif %}
@@ -95,7 +95,7 @@
 {% if not loop.last %}<hr />{% endif %}
 {% endfor %}
 {% endset %}
-<h4><a href="{{ t.url }}">{{ t.key }}</a> — {{ t.summary }} {{ c.status(t.status ?? '?', t.statusCategory == 'done' ? 'Green' : 'Grey') }}</h4>
+<h4>{% if t.url %}<a href="{{ t.url }}">{{ t.key }}</a>{% else %}{{ t.key }}{% endif %} — {{ t.summary }} {{ c.status(t.status ?? '?', t.statusCategory == 'done' ? 'Green' : 'Grey') }}</h4>
 {{ c.panel(null, body, '#FFFFFF', '#DFE1E6') }}
 {% else %}
 <p><em>Aucun commentaire de test (préfixe « {{ pv.testCommentPrefix }} ») sur les fiches du périmètre.</em></p>
@@ -111,7 +111,7 @@
 <table><tbody>
 <tr><th>Clé</th><th>Résumé</th><th>Origine</th><th>Priorité</th><th>Statut</th><th>Résolution</th></tr>
 {% for a in group.items %}
-<tr><td><a href="{{ a.url }}">{{ a.key }}</a></td><td>{{ a.summary }}</td><td>{% if (a.origin ?? 'version') == 'linked' %}Liée à {{ a.linkedFrom|join(', ')|rn_inline }}{% else %}Version{% if a.linkedFrom|default([]) is not empty %} (liée à {{ a.linkedFrom|join(', ')|rn_inline }}){% endif %}{% endif %}</td><td>{{ a.priority }}</td><td>{{ c.status(a.status ?? '?', a.statusCategory == 'done' ? 'Green' : 'Red') }}</td><td>{{ a.resolution ?? '—' }}</td></tr>
+<tr><td>{% if a.url %}<a href="{{ a.url }}">{{ a.key }}</a>{% else %}{{ a.key }}{% endif %}</td><td>{{ a.summary }}</td><td>{% if (a.origin ?? 'version') == 'linked' %}Liée à {{ a.linkedFrom|join(', ')|rn_inline }}{% else %}Version{% if a.linkedFrom|default([]) is not empty %} (liée à {{ a.linkedFrom|join(', ')|rn_inline }}){% endif %}{% endif %}</td><td>{{ a.priority }}</td><td>{{ c.status(a.status ?? '?', a.statusCategory == 'done' ? 'Green' : 'Red') }}</td><td>{{ a.resolution ?? '—' }}</td></tr>
 {% endfor %}
 </tbody></table>
 {% endset %}
@@ -138,4 +138,4 @@
 <td><p><strong>Nom :</strong> {{ pv.acceptanceSignatory ?? '' }}</p><p><strong>Date :</strong> {{ pv.acceptanceSignedAt ? pv.acceptanceSignedAt|date('d/m/Y') : '' }}</p></td>
 </tr>
 </tbody></table>
-<hr /><p><sub>{{ release.project.name }} · version {{ release.jiraVersionName }}{% if pv.jiraSyncedAt %} · données Jira extraites le {{ pv.jiraSyncedAt|date('d/m/Y à H:i') }}{% endif %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.</sub></p>
+<hr /><p><sub>{{ release.project.name }} · version {{ release.jiraVersionName }}{% if pv.jiraSyncedAt %} · données Jira extraites le {{ pv.jiraSyncedAt|date('d/m/Y à H:i') }}{% endif %}{% if not paste %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.{% endif %}</sub></p>

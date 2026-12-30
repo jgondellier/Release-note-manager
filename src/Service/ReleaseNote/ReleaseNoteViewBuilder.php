@@ -174,7 +174,7 @@ final class ReleaseNoteViewBuilder
     {
         $project = $release->getProject();
         $connection = $project?->getJiraConnection();
-        if (null === $connection || '' === $release->getJiraVersionId()) {
+        if (null === $connection || '' === $release->getJiraVersionId() || $release->isFromList()) {
             return null;
         }
 

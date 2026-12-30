@@ -15,10 +15,14 @@ publication vers **Confluence Cloud** et **Confluence Server / Data Center** (ju
 - Rendu web soigné + rendu au format de stockage Confluence (macros natives).
 - Publication création/mise à jour sans doublon, statut par cible, historique, nouvelles tentatives, verrous.
 
+- **Sans les API Jira et Confluence** (réglage par défaut) : tickets importés par export CSV ou liste collée, release
+  notes et PV copiés dans Confluence en un clic. Voir [Utilisation sans API](#0-utilisation-sans-les-api-jira-et-confluence).
+
 ---
 
 ## Sommaire
 
+0. [Utilisation sans les API Jira et Confluence](#0-utilisation-sans-les-api-jira-et-confluence)
 1. [Prérequis](#1-prérequis)
 2. [Création de la base MySQL](#2-création-de-la-base-mysql)
 3. [Installation des dépendances](#3-installation-des-dépendances)
@@ -44,6 +48,59 @@ publication vers **Confluence Cloud** et **Confluence Server / Data Center** (ju
 23. [Limites connues](#23-limites-connues)
 
 ---
+
+## 0. Utilisation sans les API Jira et Confluence
+
+Réglage `RNM_ATLASSIAN_API` (`.env`, à surcharger dans `.env.local`) :
+
+| Valeur | Effet |
+|---|---|
+| `0` (par défaut) | Aucun appel à Jira ni à Confluence. Les écrans qui en dépendent sont masqués : connexions, versions Jira, actualisation, ajout par clé, duplication, publication, validation de configuration, couverture Octane. Leurs réglages restent en base. |
+| `1` | Import Jira et publication Confluence automatiques (suite de ce document). L'import par liste et la copie restent disponibles. |
+
+Après un changement : `php bin/console cache:clear`.
+
+### Importer les tickets
+
+*Nouvelle release* › choisir le projet, indiquer la version, puis **déposer un export CSV** de Jira ou **coller une
+liste**. *Analyser la liste* montre le regroupement et ce qui est ignoré, sans rien écrire ; *Créer le brouillon*
+enregistre. Formats reconnus :
+
+- **export CSV de Jira** (*Exporter › CSV*), en français ou en anglais, séparé par « , », « ; » ou tabulation, en UTF-8,
+  UTF-16 ou Windows-1252 ; les colonnes répétées (étiquettes, composants) sont réunies ;
+- **tableau copié** depuis Jira ou Excel, avec sa ligne d'en-tête. Colonnes utilisées : *Clé*, *Résumé*, *Type*, *Statut*,
+  *Catégorie de statut*, *Priorité*, *Résolution*, *Étiquettes*, *Composants*, *Version corrigée*, *Epic Link* (ou
+  *Parent key*), *Description* ; les autres sont ignorées ;
+- **une ligne par ticket** : `CCS-101 Export des contrats`, ou `CCS-102 ; Bug ; Date erronée ; Terminé`.
+
+Les fichiers Excel (`.xlsx`) ne sont pas lus : exportez en CSV ou copiez les cellules. Les sous-tâches et les doublons
+sont ignorés, et signalés. 5 Mo au plus (et `upload_max_filesize` de PHP pour un fichier, souvent 2 Mo).
+
+- Le regroupement est celui décrit au § 15 (Epic, étiquette, type). Le titre d'un Epic vient de son ticket ou de la colonne
+  *Parent summary* ; sinon sa clé sert de titre, à compléter dans l'éditeur.
+- **Statut** : un ticket est terminé si sa catégorie, son statut (*Terminé*, *Fermé*, *Done*…) ou sa résolution le dit.
+  Sans statut dans la liste, cochez *Tous ces tickets sont terminés*, sinon le format Communication présente les
+  sections « en cours de finalisation ».
+- **Liens vers Jira** : créés avec l'adresse de la connexion Jira du projet, si elle est renseignée. La connexion est
+  facultative.
+
+**Mettre à jour les tickets** (éditeur) : même écran pour une release existante. Les nouveaux tickets rejoignent leur
+section, les tickets connus sont mis à jour pour les seules colonnes présentes dans la liste. Les textes, le classement,
+les tickets retirés et ceux absents de la liste ne changent pas.
+
+### Copier dans Confluence
+
+**Copier pour Confluence** (éditeur, aperçus, PV) : copiez le titre, puis le contenu, et collez-le (Ctrl+V) dans une page
+ouverte en modification. Les macros n'existent pas dans un collage : panneaux et encadrés deviennent des tableaux d'une
+cellule, les badges du texte en couleur, et le sommaire est à ajouter avec la macro *Sommaire*. La mise en page vient des
+mêmes templates que la publication automatique (`templates/render/confluence`). Selon la version de l'éditeur, Confluence
+peut retirer certaines couleurs.
+
+### PV de recette
+
+Le périmètre et les anomalies viennent des tickets de la release (**Reprendre les tickets** pour les rafraîchir).
+L'exécution des tests, les anomalies liées et la couverture Octane, lues par l'API, ne sont pas reprises ; celles d'un PV
+déjà rempli sont conservées.
 
 ## 1. Prérequis
 
@@ -96,6 +153,7 @@ Puis renseigner (voir les commentaires de `.env.example`) :
 | `APP_ENV` / `APP_DEBUG` | `prod` / `0` en production |
 | `APP_SECRET` | secret Symfony (CSRF, sessions) : `php -r "echo bin2hex(random_bytes(32));"` |
 | `DATABASE_URL` | `mysql://rnm:MDP@127.0.0.1:3306/release_notes?serverVersion=8.0.32&charset=utf8mb4` |
+| `RNM_ATLASSIAN_API` | `0` (défaut) : sans API ; `1` : import et publication automatiques (§ 0) |
 | `APP_ENCRYPTION_KEY` | clé de chiffrement des secrets Jira/Confluence |
 | `APP_HTTP_PROXY`, `APP_HTTP_NO_PROXY`, `APP_HTTP_CAFILE`, `APP_HTTP_VERIFY_PEER` | réseau sortant (proxy, CA d'entreprise) |
 | `APP_HTTP_TIMEOUT`, `APP_HTTP_MAX_DURATION` | délais des appels Jira/Confluence (secondes) |
@@ -600,6 +658,7 @@ src/
     │                      ReleaseDuplicationService, SectionBuilder, IssueTypeMappingResolver,
     │                      JiraTicketMapper, ReleaseNoteViewBuilder, ReleaseNoteRenderer,
     │                      TextFormatter, LinkListParser
+    ├── TicketList/        TicketListParser (CSV, liste collée), TicketListImportService
     ├── Publication/       PublicationService
     ├── ConnectionTestService.php
     └── ProjectConfigurationChecker.php
@@ -622,6 +681,8 @@ navigateur. Le XHTML est validé (bien formé) avant envoi.
 | `GET /` | tableau de bord |
 | `/projects…`, `/connections…`, `/settings/issue-types…` | administration (CRUD, test, validation, activation) |
 | `GET /releases/new` → `/releases/new/{projet}` → `/releases/new/{projet}/{version}` | création en 3 étapes |
+| `GET\|POST /releases/import/{projet}`, `/releases/{id}/import` | création et mise à jour par liste de tickets |
+| `GET /releases/{id}/confluence/{format}` | copie pour Confluence |
 | `GET /releases/{id}` | éditeur |
 | `GET|POST /releases/{id}/refresh` | plan puis application de l'actualisation |
 | `GET /releases/{id}/preview/{it|functional|communication}[/storage]` | aperçus |

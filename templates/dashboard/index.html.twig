@@ -7,19 +7,21 @@
 <div class="page-header">
     <div>
         <h1>Tableau de bord</h1>
-        <p class="muted">Suivi des release notes, des publications Confluence et de la configuration.</p>
+        <p class="muted">{{ atlassian_api ? 'Suivi des release notes, des publications Confluence et de la configuration.' : 'Suivi des release notes.' }}</p>
     </div>
     <div class="actions">
         <a class="btn btn-primary" href="{{ path('release_new') }}">＋ Nouvelle release note</a>
         <a class="btn btn-secondary" href="{{ path('project_index') }}">Projets</a>
-        <a class="btn btn-secondary" href="{{ path('connection_index') }}">Connexions</a>
+        {% if atlassian_api %}<a class="btn btn-secondary" href="{{ path('connection_index') }}">Connexions</a>{% endif %}
     </div>
 </div>
 
-{% if not encryption_ready %}
+{% if atlassian_api and not encryption_ready %}
     <div class="alert alert-danger">La clé de chiffrement <code>APP_ENCRYPTION_KEY</code> est absente ou invalide : impossible d'enregistrer ou d'utiliser les tokens Jira/Confluence. Voir le README.</div>
 {% endif %}
-{% if connection_count == 0 %}
+{% if not atlassian_api %}
+    {% if projects is empty %}<div class="alert alert-info">Première utilisation : commencez par <a href="{{ path('project_new') }}">créer un projet</a>.</div>{% endif %}
+{% elseif connection_count == 0 %}
     <div class="alert alert-info">Première utilisation : commencez par <a href="{{ path('connection_new') }}">créer une connexion Jira</a>, puis vos connexions Confluence et enfin <a href="{{ path('project_new') }}">un projet</a>.</div>
 {% endif %}
 
@@ -32,7 +34,7 @@
 </div>
 
 {% set alerts = failed_publications|length + sync_errors|length + failing_connections|length + failing_projects|length %}
-{% if alerts > 0 %}
+{% if atlassian_api and alerts > 0 %}
 <section class="card card-alert">
     <h2>À traiter <span class="badge badge-danger">{{ alerts }}</span></h2>
     <ul class="issue-list">
@@ -101,6 +103,7 @@
         {% endfor %}
     </section>
 
+    {% if atlassian_api %}
     <section class="card">
         <div class="card-header"><h2>Publications Confluence récentes</h2></div>
         {% if recent_publications is empty %}
@@ -124,6 +127,7 @@
         </div>
         {% endif %}
     </section>
+    {% endif %}
 </div>
 
 <section class="card">
@@ -138,12 +142,12 @@
                         <strong>{{ project.name }}</strong>
                         <span class="badge badge-neutral">{{ project.code }}</span>
                     </div>
-                    <div class="small muted">Jira {{ project.jiraProjectKey }} · {{ project.configuredTargets|length }} cible(s) Confluence</div>
+                    <div class="small muted">Jira {{ project.jiraProjectKey }} {% if atlassian_api %}· {{ project.configuredTargets|length }} cible(s) Confluence{% endif %}</div>
                     <div class="project-tile-foot">
                         {% if not project.active %}{{ ui.badge('Inactif', 'muted') }}{% endif %}
-                        {% if project.lastCheckedAt is null %}{{ ui.badge('Configuration non vérifiée', 'neutral') }}
+                        {% if atlassian_api %}{% if project.lastCheckedAt is null %}{{ ui.badge('Configuration non vérifiée', 'neutral') }}
                         {% elseif project.hasConfigurationErrors %}{{ ui.badge('Erreurs de configuration', 'danger') }}
-                        {% else %}{{ ui.badge('Configuration OK', 'success') }}{% endif %}
+                        {% else %}{{ ui.badge('Configuration OK', 'success') }}{% endif %}{% endif %}
                     </div>
                 </a>
             {% endfor %}

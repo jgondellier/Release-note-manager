@@ -1,0 +1,21 @@
+<div class="field">
+    <label for="list-file">Export CSV de Jira</label>
+    <input type="file" id="list-file" name="file" accept=".csv,.txt,text/csv,text/plain">
+    <p class="small muted">Dans Jira : ouvrez la recherche de la version, puis <em>Exporter › CSV</em>. S'il est déposé, le fichier remplace la liste ci-dessous.</p>
+</div>
+<div class="field">
+    <label for="list-content">Ou liste de tickets collée</label>
+    <textarea id="list-content" name="content" rows="12" spellcheck="false" placeholder="{{ project.jiraProjectKey }}-101 Export des contrats&#10;{{ project.jiraProjectKey }}-102 Date erronée sur le relevé (Terminé)">{{ '\n' ~ data.content }}</textarea>
+</div>
+<details class="small">
+    <summary>Formats acceptés</summary>
+    <ul>
+        <li>export CSV de Jira, en français ou en anglais ;</li>
+        <li>tableau copié depuis Jira ou Excel, avec sa ligne d'en-tête (au moins <em>Clé</em> et <em>Résumé</em> ; aussi <em>Type</em>, <em>Statut</em>, <em>Priorité</em>, <em>Étiquettes</em>, <em>Composants</em>, <em>Epic Link</em>) ;</li>
+        <li>une ligne par ticket : la clé, puis le résumé. Pour indiquer le type et le statut, séparez par des « ; » : <code>{{ project.jiraProjectKey }}-102 ; Bug ; Date erronée ; Terminé</code>.</li>
+    </ul>
+</details>
+<div class="field field-check">
+    <label><input type="checkbox" name="all_done" value="1"{{ data.all_done ? ' checked' }}> Tous ces tickets sont terminés</label>
+    <p class="small muted">À cocher si la liste ne contient pas le statut : sinon, le format Communication présente les sections « en cours de finalisation ».</p>
+</div>

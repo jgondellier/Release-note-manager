@@ -39,4 +39,4 @@
 {{ c.card('!  Ce que vous devez faire', actions, theme.states.action.accent, theme.states.action.soft) }}
 {% endif %}
 {% if doc.links is not empty %}<h2>Pour aller plus loin</h2>{{ c.links(doc.links, '') }}{% endif %}
-{{ c.footer(doc) }}
+{{ c.footer(doc, paste) }}

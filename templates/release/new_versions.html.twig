@@ -11,6 +11,7 @@
         <p class="muted">Projet Jira <strong>{{ project.jiraProjectKey }}</strong>. Seuls les tickets portant la Fix Version choisie seront importés.</p>
     </div>
     <div class="actions">
+        <a class="btn btn-secondary" href="{{ path('release_list_import', {id: project.id}) }}">Importer une liste</a>
         <a class="btn btn-ghost" href="{{ path('release_new_versions', {id: project.id, archived: show_archived ? 0 : 1}) }}">{{ show_archived ? 'Masquer' : 'Afficher' }} les versions archivées</a>
     </div>
 </div>

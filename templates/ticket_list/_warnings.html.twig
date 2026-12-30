@@ -1,0 +1,3 @@
+{% if list.warnings is not empty %}
+    <div class="alert alert-warning"><ul>{% for w in list.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+{% endif %}

@@ -11,8 +11,8 @@
         {% if project.description %}<p class="muted">{{ project.description }}</p>{% endif %}
     </div>
     <div class="actions">
-        {% if project.active %}<a class="btn btn-primary" href="{{ path('release_new_versions', {id: project.id}) }}">＋ Release note</a>{% endif %}
-        {{ ui.post_button(path('project_check', {id: project.id}), 'project-check-' ~ project.id, 'Valider la configuration', 'secondary') }}
+        {% if project.active %}<a class="btn btn-primary" href="{{ path(atlassian_api and project.jiraConnection ? 'release_new_versions' : 'release_list_import', {id: project.id}) }}">＋ Release note</a>{% endif %}
+        {% if atlassian_api %}{{ ui.post_button(path('project_check', {id: project.id}), 'project-check-' ~ project.id, 'Valider la configuration', 'secondary') }}{% endif %}
         <a class="btn btn-secondary" href="{{ path('project_edit', {id: project.id}) }}">Modifier</a>
         {{ ui.post_button(path('project_toggle', {id: project.id}), 'project-toggle-' ~ project.id, project.active ? 'Désactiver' : 'Réactiver', 'ghost', project.active ? 'Désactiver ce projet ?' : null) }}
     </div>
@@ -22,11 +22,12 @@
     <section class="card">
         <h2>Jira</h2>
         <dl class="dl">
-            <dt>Connexion</dt><dd>{% if project.jiraConnection %}<a href="{{ path('connection_show', {id: project.jiraConnection.id}) }}">{{ project.jiraConnection.name }}</a>{% else %}—{% endif %}</dd>
+            <dt>Connexion</dt><dd>{% if project.jiraConnection and atlassian_api %}<a href="{{ path('connection_show', {id: project.jiraConnection.id}) }}">{{ project.jiraConnection.name }}</a>{% else %}{{ project.jiraConnection ? project.jiraConnection.name : '—' }}{% endif %}</dd>
             <dt>Clé projet</dt><dd>{{ project.jiraProjectKey }}</dd>
-            <dt>Couverture Octane</dt><dd>{% if project.octaneCoverageEnabled %}Activée{{ project.octaneWorkspaceId ? ' (espace ' ~ project.octaneWorkspaceId ~ ')' : ' (découverte automatique)' }}{% else %}Désactivée{% endif %}</dd>
+            {% if atlassian_api %}<dt>Couverture Octane</dt><dd>{% if project.octaneCoverageEnabled %}Activée{{ project.octaneWorkspaceId ? ' (espace ' ~ project.octaneWorkspaceId ~ ')' : ' (découverte automatique)' }}{% else %}Désactivée{% endif %}</dd>{% endif %}
         </dl>
     </section>
+    {% if atlassian_api %}
     {% for target in ['cloud', 'server'] %}
         {% set conn = target == 'cloud' ? project.confluenceCloudConnection : project.confluenceServerConnection %}
         <section class="card">
@@ -45,8 +46,10 @@
             {% endif %}
         </section>
     {% endfor %}
+    {% endif %}
 </div>
 
+{% if atlassian_api %}
 <section class="card">
     <h2>Validation de configuration</h2>
     {% if project.lastCheckResult is null %}
@@ -60,6 +63,7 @@
         </ul>
     {% endif %}
 </section>
+{% endif %}
 
 <section class="card">
     <div class="card-header"><h2>Release notes du projet</h2></div>

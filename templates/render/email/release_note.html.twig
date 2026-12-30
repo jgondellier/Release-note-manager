@@ -114,7 +114,7 @@
     <tr>{% for h in ['Clé', 'Type', 'Résumé', 'Statut'] %}<th align="left" bgcolor="{{ brand.surfaceAlt }}" style="background-color:{{ brand.surfaceAlt }};border:1px solid {{ brand.border }};padding:6px 8px;color:#1B2738;">{{ h }}</th>{% endfor %}</tr>
     {% for t in s.tickets %}
     <tr>
-    <td style="border:1px solid {{ brand.border }};padding:6px 8px;white-space:nowrap;"><a href="{{ t.jiraUrl }}" style="color:#0B5CAD;text-decoration:underline;">{{ t.jiraKey }}</a></td>
+    <td style="border:1px solid {{ brand.border }};padding:6px 8px;white-space:nowrap;">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" style="color:#0B5CAD;text-decoration:underline;">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;">{{ t.issueType }}</td>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;">{{ t.summary }}</td>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;color:{{ t.done ? theme.categories.fix.accent : '#556378' }};font-weight:bold;">{{ t.status }}</td>

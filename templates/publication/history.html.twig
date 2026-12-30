@@ -7,7 +7,7 @@
 {% block body %}
 <div class="page-header">
     <div><h1>Publications</h1><p class="muted">{{ release.displayName }} — {{ ui.release_status(release.status) }}</p></div>
-    <div class="actions">{% if not release.archived %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}</div>
+    <div class="actions">{% if atlassian_api and not release.archived %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}</div>
 </div>
 
 {% set containers = release.containers %}
@@ -44,7 +44,8 @@
                     <td>{{ p ? p.attemptCount : 0 }}</td>
                     <td class="nowrap small">{{ p and p.lastAttemptAt ? p.lastAttemptAt|date('d/m/Y H:i') : '—' }}</td>
                     <td class="nowrap">
-                        {% if p and row.available and p.status.value == 'failed' %}
+                        {% if not atlassian_api %}
+                        {% elseif p and row.available and p.status.value == 'failed' %}
                             {{ ui.post_button(path('publication_retry', {id: p.id}), 'publication-retry-' ~ p.id, 'Réessayer', 'primary btn-sm') }}
                         {% elseif p and row.available and p.status.value == 'success' %}
                             {{ ui.post_button(path('publication_retry', {id: p.id}), 'publication-retry-' ~ p.id, 'Republier', 'secondary btn-sm', 'Republier cette cible ? La page existante sera mise à jour.') }}

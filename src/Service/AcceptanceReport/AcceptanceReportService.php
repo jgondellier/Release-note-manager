@@ -174,6 +174,73 @@ class AcceptanceReportService
     }
 
     /**
+     * Périmètre et anomalies repris des tickets de la release, sans appel à Jira. Ce que ces tickets ne contiennent
+     * pas (tests exécutés, anomalies liées, couverture Octane) est conservé s'il avait déjà été lu dans Jira.
+     *
+     * @return array{scope: int, tests: int, anomalies: int}
+     */
+    public function refreshFromTickets(AcceptanceReport $report): array
+    {
+        $release = $report->getRelease();
+        $project = $release?->getProject();
+        \assert(null !== $release && null !== $project);
+        $rules = $this->mappingResolver->forProject($project);
+        $previous = $report->getJiraSnapshot() ?? [];
+        $coverages = array_column($previous['scope'] ?? [], 'coverage', 'key');
+        $links = array_column($previous['anomalies'] ?? [], 'linkedFrom', 'key');
+
+        $scope = $anomalies = [];
+        foreach ($release->getTickets() as $ticket) {
+            // Un ticket Epic porte sa propre clé comme Epic.
+            if ($ticket->isExcluded() || $ticket->getEpicKey() === $ticket->getJiraKey()) {
+                continue;
+            }
+            $item = [
+                'key' => $ticket->getJiraKey(),
+                'summary' => $ticket->getSummary(),
+                'type' => $ticket->getIssueType(),
+                'status' => $ticket->getStatus(),
+                'statusCategory' => $ticket->getStatusCategory(),
+                'priority' => $ticket->getPriority(),
+                'resolution' => $ticket->getRawData()['resolution'] ?? null,
+                'url' => $ticket->getJiraUrl(),
+            ];
+            if (SectionCategory::Fix === $rules->match($ticket->getIssueType())->category) {
+                $anomalies[$item['key']] = ['linkedFrom' => $links[$item['key']] ?? []] + $item + ['origin' => 'version'];
+            } else {
+                $scope[] = $item + (isset($coverages[$item['key']]) ? ['coverage' => $coverages[$item['key']]] : []);
+            }
+        }
+        foreach ($previous['anomalies'] ?? [] as $item) {
+            if ('linked' === ($item['origin'] ?? 'version')) {
+                $anomalies[$item['key']] ??= $item;
+            }
+        }
+        usort($scope, static fn (array $a, array $b) => strnatcmp($a['key'], $b['key']));
+        usort($anomalies, static fn (array $a, array $b) => ('done' === $a['statusCategory']) <=> ('done' === $b['statusCategory']) ?: strnatcmp($a['key'], $b['key']));
+        $tests = array_values(array_filter($previous['tests'] ?? [], static fn (array $t) => \in_array($t['key'], array_column($scope, 'key'), true)));
+
+        $defaultReserves = self::defaultReserves($anomalies);
+        if (null === $report->getReserves() || $report->getReserves() === ($previous['defaultReserves'] ?? null)) {
+            $report->setReserves($defaultReserves);
+        }
+        $report->recordJiraSnapshot([
+            'versionName' => $release->getJiraVersionName(),
+            'jql' => null,
+            'scope' => $scope,
+            'coverage' => $previous['coverage'] ?? null,
+            'coverageError' => $previous['coverageError'] ?? null,
+            'tests' => $tests,
+            'anomalies' => $anomalies,
+            'defaultReserves' => $defaultReserves,
+        ]);
+        $report->touch();
+        $this->em->flush();
+
+        return ['scope' => \count($scope), 'tests' => \count($tests), 'anomalies' => \count($anomalies)];
+    }
+
+    /**
      * Anomalies de la version + anomalies liées aux fiches du périmètre (dédoublonnées),
      * non terminées d'abord.
      *

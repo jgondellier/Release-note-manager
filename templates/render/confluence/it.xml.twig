@@ -1,6 +1,6 @@
 {% import 'render/confluence/_macros.xml.twig' as c %}
 {% set meta %}
-<p><strong>Version :</strong> {% if doc.jiraVersionUrl %}<a href="{{ doc.jiraVersionUrl }}">{{ doc.release.jiraVersionName }}</a>{% else %}{{ doc.release.jiraVersionName }}{% endif %}{% if doc.release.releaseDate %} · <strong>Mise en production :</strong> {{ doc.release.releaseDate|date('d/m/Y') }}{% endif %} · <strong>Tickets :</strong> {{ doc.ticketCount }} · {{ c.status(doc.release.jiraVersionReleased ? 'Version livrée' : 'Version non livrée', doc.release.jiraVersionReleased ? 'Green' : 'Blue') }}</p>
+<p><strong>Version :</strong> {% if doc.jiraVersionUrl %}<a href="{{ doc.jiraVersionUrl }}">{{ doc.release.jiraVersionName }}</a>{% else %}{{ doc.release.jiraVersionName }}{% endif %}{% if doc.release.releaseDate %} · <strong>Mise en production :</strong> {{ doc.release.releaseDate|date('d/m/Y') }}{% endif %} · <strong>Tickets :</strong> {{ doc.ticketCount }}{% if not doc.release.fromList %} · {{ c.status(doc.release.jiraVersionReleased ? 'Version livrée' : 'Version non livrée', doc.release.jiraVersionReleased ? 'Green' : 'Blue') }}{% endif %}</p>
 {% if doc.typeStats is not empty %}<p><strong>Périmètre :</strong> {% for type, count in doc.typeStats %}{{ count }} {{ type }}{{ not loop.last ? ' · ' }}{% endfor %}</p>{% endif %}
 {% if doc.components is not empty %}<p><strong>Composants :</strong> {{ doc.components|join(', ') }}</p>{% endif %}
 {% endset %}
@@ -20,7 +20,7 @@
 <table><colgroup><col /><col /><col /><col /><col /><col /></colgroup><tbody>
 <tr><th>Clé</th><th>Type</th><th>Résumé</th><th>Statut</th><th>Priorité</th><th>Composants</th></tr>
 {% for t in s.tickets %}
-<tr><td><a href="{{ t.jiraUrl }}">{{ t.jiraKey }}</a></td><td>{{ t.issueType }}</td><td>{{ t.summary }}</td><td>{{ c.status(t.status ?? '?', t.done ? 'Green' : 'Grey') }}</td><td>{{ t.priority }}</td><td>{{ t.components|join(', ') }}</td></tr>
+<tr><td>{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td><td>{{ t.issueType }}</td><td>{{ t.summary }}</td><td>{{ c.status(t.status ?? '?', t.done ? 'Green' : 'Grey') }}</td><td>{{ t.priority }}</td><td>{{ t.components|join(', ') }}</td></tr>
 {% endfor %}
 </tbody></table>
 {% endif %}
@@ -34,4 +34,4 @@
 {{ c.callout('note', null, actions) }}
 {% endif %}
 {{ c.links(doc.links) }}
-{{ c.footer(doc) }}
+{{ c.footer(doc, paste) }}

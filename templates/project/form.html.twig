@@ -19,11 +19,14 @@
         <h2>Jira</h2>
         {{ form_row(form.jiraConnection) }}
         {{ form_row(form.jiraProjectKey) }}
-        <p class="small muted">Les tickets importés sont ceux de ce projet portant la Fix Version choisie.</p>
+        <p class="small muted">{{ atlassian_api ? 'Les tickets importés sont ceux de ce projet portant la Fix Version choisie.' : 'L\'adresse de la connexion sert uniquement aux liens vers les tickets : aucun appel n\'est fait.' }}</p>
+        {% if form.octaneCoverageEnabled is defined %}
         <h3>Couverture de tests Octane</h3>
         {{ form_row(form.octaneCoverageEnabled) }}
         <div class="grid grid-2 compact">{{ form_row(form.octaneWorkspaceConfigId) }}{{ form_row(form.octaneWorkspaceId) }}</div>
+        {% endif %}
     </section>
+    {% if form.confluenceCloudConnection is defined %}
     <section class="card">
         <h2>Confluence Cloud</h2>
         {{ form_row(form.confluenceCloudConnection) }}
@@ -38,6 +41,7 @@
         {{ form_row(form.confluenceServerParentPageId) }}
         {{ form_row(form.confluenceServerAcceptanceParentPageId) }}
     </section>
+    {% endif %}
 </div>
 <div class="form-actions sticky-actions">
     <button type="submit" class="btn btn-primary">Enregistrer</button>

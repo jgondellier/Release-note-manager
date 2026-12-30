@@ -7,7 +7,7 @@
             <span class="rn-chip">Version {% if doc.jiraVersionUrl %}<a href="{{ doc.jiraVersionUrl }}" target="_blank" rel="noopener noreferrer">{{ doc.release.jiraVersionName }}</a>{% else %}{{ doc.release.jiraVersionName }}{% endif %}</span>
             {% if doc.release.releaseDate %}<span class="rn-chip">Mise en production : {{ doc.release.releaseDate|date('d/m/Y') }}</span>{% endif %}
             <span class="rn-chip">{{ doc.ticketCount }} ticket(s)</span>
-            <span class="rn-chip">Version Jira {{ doc.release.jiraVersionReleased ? 'livrée' : 'non livrée' }}</span>
+            {% if not doc.release.fromList %}<span class="rn-chip">Version Jira {{ doc.release.jiraVersionReleased ? 'livrée' : 'non livrée' }}</span>{% endif %}
         </div>
     </header>
 
@@ -58,7 +58,7 @@
                 <tbody>
                 {% for t in s.tickets %}
                     <tr>
-                        <td class="rn-nowrap"><a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer">{{ t.jiraKey }}</a></td>
+                        <td class="rn-nowrap">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
                         <td>{{ t.issueType }}</td>
                         <td>{{ t.summary }}</td>
                         <td><span class="rn-status{{ t.done ? ' is-done' }}">{{ t.status }}</span></td>

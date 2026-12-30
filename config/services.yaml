@@ -1,4 +1,6 @@
 parameters:
+    # API Jira / Confluence utilisables (0 : import par liste et copie manuelle).
+    app.atlassian_api: '%env(bool:RNM_ATLASSIAN_API)%'
     # Paramètres HTTP sortants (proxy d'entreprise, CA, délais). Valeurs issues de l'environnement.
     app.http.proxy: '%env(string:APP_HTTP_PROXY)%'
     app.http.no_proxy: '%env(string:APP_HTTP_NO_PROXY)%'

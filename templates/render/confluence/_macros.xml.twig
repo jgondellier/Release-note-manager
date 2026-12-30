@@ -36,6 +36,6 @@
 {% if links is not empty %}{% if title %}<p><strong>{{ title }}</strong></p>{% endif %}<ul>{% for l in links %}<li><a href="{{ l.url }}">{{ l.label }}</a></li>{% endfor %}</ul>{% endif %}
 {%- endmacro %}
 
-{% macro footer(doc) -%}
-<hr /><p><sub>{{ doc.project.name }} · version {{ doc.release.jiraVersionName }}{% if doc.release.releaseDate %} · mise en production le {{ doc.release.releaseDate|date('d/m/Y') }}{% endif %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.</sub></p>
+{% macro footer(doc, paste = false) -%}
+<hr /><p><sub>{{ doc.project.name }} · version {{ doc.release.jiraVersionName }}{% if doc.release.releaseDate %} · mise en production le {{ doc.release.releaseDate|date('d/m/Y') }}{% endif %}{% if not paste %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.{% endif %}</sub></p>
 {%- endmacro %}
