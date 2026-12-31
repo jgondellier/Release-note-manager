@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Entity\ExternalConnection;
+use App\Enum\ComponentGrouping;
 use App\Enum\ConnectionProvider;
 use App\Enum\DeploymentType;
 use App\Enum\SectionCategory;
@@ -118,5 +119,70 @@ final class SectionBuilderTest extends TestCase
 
         $plan = $builder->planFor($issues[2], null, $rules);
         self::assertSame([SectionSourceType::Label, 'gestion-client'], [$plan->sourceType, $plan->sourceKey]);
+    }
+
+    /** @return array{list<\App\Service\Jira\Dto\JiraIssue>, IssueTypeRuleSet} */
+    private function componentCase(ComponentGrouping $grouping): array
+    {
+        $issue = static fn (string $key, string $type, array $components, array $labels) => JiraFixtures::issue($key, $type, $key, ['components' => array_map(static fn (string $c) => ['name' => $c], $components), 'labels' => $labels]);
+        $issues = $this->issues([
+            $issue('CCS-1', 'Story', ['front-web'], []),
+            $issue('CCS-2', 'Bug', ['Front-Web'], ['paiement']),
+            $issue('CCS-3', 'Story', ['batch', 'front-web'], ['paiement']),
+            $issue('CCS-4', 'Task', ['batch', 'socle'], ['release']),
+            $issue('CCS-5', 'Bug', [], ['paiement']),
+            $issue('CCS-6', 'Bug', ['socle'], []),
+        ]);
+        $rules = $this->rules()
+            ->withLabels((new LabelRuleSet())->add('paiement', 'Parcours de paiement')->add('release', null, ignored: true))
+            ->withComponents($grouping, (new LabelRuleSet())->add('front-web', 'Espace client', position: 10)->add('socle', null, ignored: true));
+
+        return [$issues, $rules];
+    }
+
+    public function testComponentIsUsedWhenThereIsNoLabel(): void
+    {
+        [$issues, $rules] = $this->componentCase(ComponentGrouping::Fallback);
+        $plans = (new SectionBuilder())->build($issues, ['CCS-1' => new EpicReference('CCS-9', 'Epic')], $rules);
+
+        self::assertSame([
+            [SectionSourceType::Epic, 'Epic', null, ['CCS-1']],
+            [SectionSourceType::Label, 'Parcours de paiement', null, ['CCS-2', 'CCS-3', 'CCS-5']],
+            [SectionSourceType::Component, 'batch', null, ['CCS-4']],
+            [SectionSourceType::IssueType, 'Corrections', null, ['CCS-6']],
+        ], array_map(static fn ($p) => [$p->sourceType, $p->title, $p->groupTitle, $p->issueKeys], $plans));
+    }
+
+    public function testComponentAsMainCategoryAndLabelAsSecondary(): void
+    {
+        [$issues, $rules] = $this->componentCase(ComponentGrouping::Primary);
+        $plans = (new SectionBuilder())->build($issues, ['CCS-1' => new EpicReference('CCS-9', 'Epic')], $rules);
+
+        self::assertSame([
+            ['front-web', 'Espace client', 'Espace client', ['CCS-1']],
+            ['front-web › paiement', 'Parcours de paiement', 'Espace client', ['CCS-2', 'CCS-3']],
+            ['batch', 'batch', 'batch', ['CCS-4']],
+            ['paiement', 'Parcours de paiement', null, ['CCS-5']],
+            ['Corrections', 'Corrections', null, ['CCS-6']],
+        ], array_map(static fn ($p) => [$p->sourceKey, $p->title, $p->groupTitle, $p->issueKeys], $plans));
+        self::assertSame('Espace client › Parcours de paiement', $plans[1]->fullTitle());
+        self::assertSame(SectionCategory::Technical, $plans[2]->category);
+    }
+
+    public function testComponentIsIgnoredByDefaultAndLongKeysFitTheColumn(): void
+    {
+        [$issues, $rules] = $this->componentCase(ComponentGrouping::None);
+        foreach ((new SectionBuilder())->build($issues, [], $rules) as $plan) {
+            self::assertNotSame(SectionSourceType::Component, $plan->sourceType);
+        }
+
+        $rules->withComponents(ComponentGrouping::Primary, new LabelRuleSet());
+        $keys = [];
+        foreach (['a', 'b'] as $end) {
+            $issue = JiraFixtures::issue('CCS-1', 'Bug', 's', ['components' => [['name' => str_repeat('é', 120) . $end]], 'labels' => []]);
+            $keys[] = (new SectionBuilder())->planFor($this->issues([$issue])[0], null, $rules)->sourceKey;
+        }
+        self::assertSame(100, mb_strlen($keys[0]));
+        self::assertNotSame($keys[0], $keys[1]);
     }
 }

@@ -6,6 +6,7 @@ namespace App\Form;
 
 use App\Entity\LabelMapping;
 use App\Entity\Project;
+use App\Enum\MappingSource;
 use App\Enum\SectionCategory;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -28,9 +29,15 @@ final class LabelMappingType extends AbstractType
                 'placeholder' => 'Tous les projets (règle globale)',
                 'choice_label' => 'name',
             ])
+            ->add('source', EnumType::class, [
+                'class' => MappingSource::class,
+                'label' => 'Champ Jira',
+                'choice_label' => static fn (MappingSource $s) => $s->label(),
+                'help' => 'Une règle de composant ne sert qu\'aux projets qui utilisent le composant (réglage du projet).',
+            ])
             ->add('label', TextType::class, [
-                'label' => 'Étiquette Jira (mot-clé)',
-                'help' => 'Telle qu\'elle apparaît dans le champ « Étiquettes » des tickets, ex. gestion-client. Casse ignorée.',
+                'label' => 'Valeur dans Jira',
+                'help' => 'Telle qu\'elle apparaît dans les tickets, ex. gestion-client. Casse ignorée.',
             ])
             ->add('title', TextType::class, [
                 'label' => 'Phrase lisible (titre de la section)',
@@ -46,12 +53,12 @@ final class LabelMappingType extends AbstractType
             ])
             ->add('position', IntegerType::class, [
                 'label' => 'Priorité / ordre',
-                'help' => 'Plus petit = prioritaire quand un ticket porte plusieurs étiquettes, et section affichée plus haut.',
+                'help' => 'Plus petit = prioritaire quand un ticket porte plusieurs étiquettes (ou composants), et section affichée plus haut.',
             ])
             ->add('ignored', CheckboxType::class, [
-                'label' => 'Ignorer cette étiquette pour le regroupement',
+                'label' => 'Ignorer cette valeur pour le regroupement',
                 'required' => false,
-                'help' => 'Pour les étiquettes techniques (ex. release, sprint-12) qui ne doivent pas créer de section.',
+                'help' => 'Pour les valeurs techniques (ex. release, sprint-12) qui ne doivent pas créer de section.',
             ]);
     }
 

@@ -55,6 +55,11 @@ class ReleaseSection
     #[Assert\Length(max: 255)]
     private string $title = '';
 
+    /** Catégorie principale (composant) sous laquelle la section est présentée ; à défaut, sa catégorie. */
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $groupTitle = null;
+
     /** Descriptif commun de la section. */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
@@ -199,6 +204,25 @@ class ReleaseSection
         $this->title = trim((string) $title);
 
         return $this;
+    }
+
+    public function getGroupTitle(): ?string
+    {
+        return $this->groupTitle;
+    }
+
+    public function setGroupTitle(?string $groupTitle): static
+    {
+        $groupTitle = trim((string) $groupTitle);
+        $this->groupTitle = '' === $groupTitle ? null : mb_substr($groupTitle, 0, 255);
+
+        return $this;
+    }
+
+    /** « Composant › Titre », pour distinguer deux sections de même titre dans les listes. */
+    public function getFullTitle(): string
+    {
+        return null === $this->groupTitle || $this->groupTitle === $this->title ? $this->title : $this->groupTitle . ' › ' . $this->title;
     }
 
     public function getDescription(): ?string
@@ -515,6 +539,12 @@ class ReleaseSection
     }
 
     /** Vrai si un texte a été rédigé dans l'un des formats (le titre seul ne compte pas). */
+    /** Ticket Epic dont le titre est déjà celui de la section (jamais dans une section de composant). */
+    public function isTitledByEpic(JiraTicket $ticket): bool
+    {
+        return SectionSourceType::Component !== $this->sourceType && $ticket->getEpicKey() === $ticket->getJiraKey();
+    }
+
     public function hasEditorialContent(): bool
     {
         foreach ([$this->description, $this->itContent, $this->risks, $this->validation, $this->functionalTitle, $this->functionalContent,

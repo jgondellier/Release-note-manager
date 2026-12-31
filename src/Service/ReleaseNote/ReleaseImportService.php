@@ -134,6 +134,7 @@ class ReleaseImportService
                 ->setSourceKey($plan->sourceKey)
                 ->setCategory($plan->category)
                 ->setTitle($plan->title)
+                ->setGroupTitle($plan->groupTitle)
                 ->setPosition($position)
                 ->applyDefaultVisibility();
             $position += 10;

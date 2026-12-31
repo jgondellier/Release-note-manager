@@ -1,5 +1,4 @@
 {% import 'render/web/_macros.html.twig' as m %}
-{% set groups = doc.sectionsByCategory %}
 {% set titles = {feature: 'Évolutions fonctionnelles', fix: 'Corrections', other: 'Autres changements', technical: 'Changements techniques'} %}
 {% set singular = {feature: 'Évolution fonctionnelle', fix: 'Correction', other: 'Autre changement', technical: 'Changement technique'} %}
 <article class="rn-doc rn-format-functional">
@@ -21,13 +20,12 @@
         {% endfor %}
     </section>
 
-    {% for key in ['feature', 'fix', 'other', 'technical'] %}
-        {% if groups[key] is defined %}
+    {% for g in doc.sectionGroups %}{% set group_title = g.title ?? titles[g.category] %}
         <section class="rn-group">
-            <h2 class="rn-group-title">{{ titles[key] }}</h2>
-            {% for s in groups[key] %}
+            <h2 class="rn-group-title">{{ group_title }}</h2>
+            {% for s in g.sections %}
                 <div class="rn-card">
-                    {% if s.title != titles[key] %}<h3>{{ s.title }}</h3>{% endif %}
+                    {% if s.title != group_title %}<h3>{{ s.title }}</h3>{% endif %}
                     {% if s.section.audience %}<p class="rn-audience">Parcours concernés : {{ s.section.audience }}</p>{% endif %}
                     {% if s.content %}<div class="rn-text">{{ s.content|rn_text }}</div>{% endif %}
                     <div class="rn-boxes">{{ m.box('info', 'Impacts métier', s.section.impact) }}</div>
@@ -38,7 +36,6 @@
                 </div>
             {% endfor %}
         </section>
-        {% endif %}
     {% endfor %}
     {% if doc.sections is empty %}<p class="rn-empty">Aucune section n'est visible dans ce format.</p>{% endif %}
 

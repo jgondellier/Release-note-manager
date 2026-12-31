@@ -20,6 +20,8 @@
         {{ form_row(form.jiraConnection) }}
         {{ form_row(form.jiraProjectKey) }}
         <p class="small muted">{{ atlassian_api ? 'Les tickets importés sont ceux de ce projet portant la Fix Version choisie.' : 'L\'adresse de la connexion sert uniquement aux liens vers les tickets : aucun appel n\'est fait.' }}</p>
+        {{ form_row(form.componentGrouping) }}
+        <p class="small muted">Titres lisibles des composants : menu <a href="{{ path('label_mapping_index') }}">Étiquettes et composants</a>.</p>
         {% if form.octaneCoverageEnabled is defined %}
         <h3>Couverture de tests Octane</h3>
         {{ form_row(form.octaneCoverageEnabled) }}

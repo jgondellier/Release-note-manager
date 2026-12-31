@@ -10,7 +10,7 @@
         <h1>{{ is_new ? 'Nouvelle section manuelle' : 'Wording de la section' }}</h1>
         {% if not is_new %}
             <p>{{ ui.category(section.category) }}
-            {% if section.sourceType.value == 'epic' %}{{ ui.badge('Issue de l\'Epic ' ~ section.sourceKey) }}{% elseif section.sourceType.value == 'label' %}{{ ui.badge('Regroupement par étiquette ' ~ section.sourceKey) }}{% elseif section.sourceType.value == 'issue_type' %}{{ ui.badge('Regroupement par type') }}{% else %}{{ ui.badge('Manuelle') }}{% endif %}
+            {{ ui.source(section.sourceType, section.sourceKey) }}
             <span class="small muted">Le texte saisi ici n'est jamais remplacé par une actualisation Jira.</span></p>
         {% endif %}
     </div>
@@ -22,6 +22,7 @@
         <section class="card">
             <h2>Commun</h2>
             <div class="grid grid-2">{{ form_row(form.title) }}{{ form_row(form.category) }}</div>
+            {{ form_row(form.groupTitle) }}
             {{ form_row(form.description) }}
             <div class="grid grid-2">{{ form_row(form.impact) }}{{ form_row(form.actionRequired) }}</div>
             <div class="grid grid-2">{{ form_row(form.audience) }}{{ form_row(form.links) }}</div>

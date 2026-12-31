@@ -50,3 +50,10 @@
         <div class="stat-label">{{ label }}</div>
     </div>
 {% endmacro %}
+
+{# Origine d'une section : Epic, étiquette, composant, type ou saisie manuelle. #}
+{% macro source(type, key) -%}
+{% import _self as self_ui %}
+{%- set t = type.value -%}
+{{ self_ui.badge({epic: 'Epic ' ~ key, label: 'Étiquette ' ~ key, component: 'Composant ' ~ key, manual: 'Manuelle'}[t] ?? 'Par type', 'neutral', {epic: 'Titre initial issu de l\'Epic, modifiable', label: 'Regroupement par étiquette Jira', component: 'Regroupement par composant Jira'}[t] ?? null) }}
+{%- endmacro %}

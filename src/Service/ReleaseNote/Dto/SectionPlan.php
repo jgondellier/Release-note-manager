@@ -22,7 +22,18 @@ final class SectionPlan
         public readonly string $title,
         public SectionCategory $category,
         public readonly int $sortWeight,
+        /** Catégorie principale (composant) de la section, null hors de ce mode. */
+        public readonly ?string $groupTitle = null,
+        public readonly int $groupWeight = 0,
+        /** Catégorie fixée par une règle : elle ne suit pas le type majoritaire des tickets. */
+        public readonly bool $categoryImposed = false,
     ) {
+    }
+
+    /** « Composant › Titre », pour les écrans de contrôle. */
+    public function fullTitle(): string
+    {
+        return null === $this->groupTitle || $this->groupTitle === $this->title ? $this->title : $this->groupTitle . ' › ' . $this->title;
     }
 
     /** Clé de regroupement (type de source + clé, casse ignorée). */

@@ -26,7 +26,7 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * Garanties :
  * - aucun titre ni texte éditorial n'est modifié (seules les métadonnées des tickets le sont) ;
- * - les tickets existants restent dans leur section, sauf ceux dont l'Epic ou l'étiquette a changé dans Jira
+ * - les tickets existants restent dans leur section, sauf ceux dont l'Epic, l'étiquette ou le composant a changé dans Jira
  *   et qui sont encore dans la section du regroupement automatique (reclassement, désactivable) ;
  *   un ticket classé à la main n'est jamais déplacé ;
  * - aucune section n'est réinitialisée ; seule une section automatique vidée par le reclassement et
@@ -156,7 +156,7 @@ class ReleaseRefreshService
      *
      * @param bool $createSections crée les sections proposées pour les nouveaux Epics/types (sinon : tickets « non classés »)
      * @param bool $detachRemoved  détache de leur section les tickets retirés/inaccessibles (action éditoriale explicite)
-     * @param bool $reclassify     déplace les tickets dont l'Epic ou l'étiquette a changé (s'ils n'ont pas été classés à la main)
+     * @param bool $reclassify     déplace les tickets dont l'Epic, l'étiquette ou le composant a changé (s'ils n'ont pas été classés à la main)
      * @param bool $reuseRemembered applique les données Jira de l'aperçu affiché (si encore disponibles) sans relire Jira
      *
      * @return array<string, int|string>
@@ -215,6 +215,7 @@ class ReleaseRefreshService
                     ->setSourceKey($sectionPlan->sourceKey)
                     ->setCategory($sectionPlan->category)
                     ->setTitle($sectionPlan->title)
+                    ->setGroupTitle($sectionPlan->groupTitle)
                     ->setPosition($position)
                     ->applyDefaultVisibility();
                 $position += 10;
@@ -323,9 +324,8 @@ class ReleaseRefreshService
             return;
         }
         $automatic = $before->matches($from)
-            // Section d'étiquette créée avant une modification de la table de conversion (ex. étiquette ignorée depuis).
-            || (SectionSourceType::Label === $from->getSourceType()
-                && \in_array(mb_strtolower((string) $from->getSourceKey()), array_map(mb_strtolower(...), $ticket->getLabels()), true));
+            // Section créée avant une modification de la table de conversion (ex. étiquette ignorée depuis).
+            || $this->sectionBuilder->comesFromTicket($from, $ticket);
 
         $section = $this->findSection($release, $target);
         if ($automatic && null === $section) {

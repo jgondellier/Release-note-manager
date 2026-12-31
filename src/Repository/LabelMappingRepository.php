@@ -37,7 +37,8 @@ class LabelMappingRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('m')
             ->leftJoin('m.project', 'p')->addSelect('p')
-            ->orderBy('p.name', 'ASC')
+            ->orderBy('m.source', 'DESC')
+            ->addOrderBy('p.name', 'ASC')
             ->addOrderBy('m.position', 'ASC')
             ->addOrderBy('m.label', 'ASC')
             ->getQuery()->getResult();

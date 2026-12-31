@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\LabelMapping;
+use App\Enum\MappingSource;
 use App\Form\LabelMappingType;
 use App\Repository\LabelMappingRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -32,6 +33,7 @@ final class LabelMappingController extends AbstractAppController
         if ($label = $request->query->getString('label')) {
             $mapping->setLabel($label);
         }
+        $mapping->setSource(MappingSource::tryFrom($request->query->getString('source')) ?? MappingSource::Label);
 
         return $this->handle($request, $mapping, true);
     }

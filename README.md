@@ -7,11 +7,12 @@ publication vers **Confluence Cloud** et **Confluence Server / Data Center** (ju
 - Connexions Jira / Confluence (Cloud et Server/DC) administrées depuis l'interface, secrets chiffrés.
 - Import des tickets **de la seule Fix Version choisie**, pagination Cloud (`nextPageToken`) et Server (`startAt`).
 - Regroupement automatique : une section par Epic, puis par étiquette Jira pour les tickets sans Epic, puis par
-  type de ticket (table de conversion des étiquettes et correspondances de types administrables).
+  type de ticket (table de conversion et correspondances de types administrables) ; par **composant** pour les projets
+  qui le demandent.
 - Éditeur : sections manuelles, réordonnancement (glisser-déposer), déplacement / ajout / retrait de tickets,
   wording indépendant par format, aperçu immédiat.
 - Actualisation depuis Jira **non destructive** (aucun texte éditorial modifié, classements manuels conservés ;
-  reclassement des tickets dont l'Epic ou l'étiquette a changé), avec plan préalable.
+  reclassement des tickets dont l'Epic, l'étiquette ou le composant a changé), avec plan préalable.
 - Rendu web soigné + rendu au format de stockage Confluence (macros natives).
 - Publication création/mise à jour sans doublon, statut par cible, historique, nouvelles tentatives, verrous.
 
@@ -82,7 +83,7 @@ sont ignorés, et signalés. Un export XML ou HTML est converti en tableau dans 
 avant la création. Taille : 30 Mo au plus pour un fichier (5 Mo pour la liste), dans la limite de `upload_max_filesize` et
 `post_max_size` de `php.ini` (souvent 2 et 8 Mo) ; la limite réelle est affichée sous le champ.
 
-- Le regroupement est celui décrit au § 15 (Epic, étiquette, type). Le titre d'un Epic vient de son ticket ou de la colonne
+- Le regroupement est celui décrit au § 15 (Epic, étiquette, type, et composant selon le projet). Le titre d'un Epic vient de son ticket ou de la colonne
   *Parent summary* ; sinon sa clé sert de titre, à compléter dans l'éditeur.
 - **Statut** : un ticket est terminé si sa catégorie, son statut (*Terminé*, *Fermé*, *Done*…) ou sa résolution le dit.
   Sans statut dans la liste, cochez *Tous ces tickets sont terminés*, sinon la livraison est signalée
@@ -335,7 +336,7 @@ php bin/console app:connection:test 3      # une seule
    « Détacher ».
    Les **sous-tâches** ne sont jamais reprises (ni à l'import, ni à l'actualisation, ni en ajout par clé) ;
    celles importées par une version antérieure sont retirées à la prochaine actualisation.
-   **Reclassement** (case cochée par défaut) : si l'Epic ou l'étiquette d'un ticket a changé dans Jira, le
+   **Reclassement** (case cochée par défaut) : si l'Epic, l'étiquette ou le composant d'un ticket a changé dans Jira, le
    ticket rejoint la section correspondante (créée au besoin), à condition qu'il soit encore dans la section où
    le regroupement automatique l'avait placé. Un ticket déplacé à la main n'est jamais déplacé (il est
    seulement signalé). Une section automatique vidée par le reclassement est supprimée si aucun texte n'y a
@@ -347,7 +348,7 @@ Chaque ticket est rangé dans **une seule** section, selon cette priorité :
 
 1. **Epic** : une section par Epic (titre = résumé de l'Epic).
 2. **Étiquette** (`labels` Jira) si le ticket n'a pas d'Epic : une section par étiquette. Le menu
-   **Étiquettes** (`/settings/labels`) contient la **table de conversion** mot-clé → phrase lisible :
+   **Étiquettes et composants** (`/settings/labels`) contient la **table de conversion** mot-clé → phrase lisible :
 
    | Étiquette | Phrase lisible | Effet |
    |---|---|---|
@@ -361,6 +362,22 @@ Chaque ticket est rangé dans **une seule** section, selon cette priorité :
    - la catégorie (badge) peut être imposée, sinon elle suit le type majoritaire des tickets ;
    - cochez **Ignorer** pour les étiquettes techniques (`release`, `sprint-12`…).
 3. **Type de ticket** (menu *Types de tickets*) pour les tickets sans Epic ni étiquette utile.
+
+**Composant Jira** (réglage *Composant Jira* de chaque projet) :
+
+| Réglage | Effet |
+|---|---|
+| *Non utilisé* (défaut) | les règles ci-dessus, sans changement |
+| *Utilisé à défaut d'étiquette* | Epic → étiquette → **composant** → type : une section par composant pour les tickets sans Epic ni étiquette utile |
+| *Catégorie principale* | **composant** puis étiquette, avant l'Epic : le composant remplace « Évolutions », « Corrections »… comme grand titre des deux formats ; chaque étiquette y est une section avec son texte (sous-titre du format Fonctionnel, colonne *Sujet* de la liste). Les tickets du composant sans étiquette viennent en premier |
+
+- En *Catégorie principale*, un ticket **sans composant** suit les règles habituelles (Epic, étiquette, type), sous les
+  titres habituels, après les composants.
+- Les composants se traduisent dans la même table que les étiquettes : *Champ Jira* = **Composant**. Nom lisible, priorité,
+  catégorie et *Ignorer* fonctionnent de la même façon ; la priorité donne aussi l'ordre des composants.
+- Un ticket portant plusieurs composants n'apparaît qu'une fois, sous celui de plus petite priorité.
+- La **catégorie principale** d'une section se modifie dans son écran de texte (elle existe aussi pour une section manuelle).
+- Export HTML : affichez la colonne *Composants* dans Jira avant d'exporter.
 
 La table s'applique aux **prochains imports et actualisations** : les releases existantes ne sont pas
 réorganisées, mais un nouveau ticket portant une étiquette déjà présente rejoint la section existante, même
