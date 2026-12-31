@@ -24,6 +24,7 @@ use App\Service\ReleaseNote\Dto\SectionPlan;
  *   étiquettes « ignorées » exclues) ;
  * - une section par composant (si le projet l'utilise à défaut d'étiquette) ;
  * - sinon, regroupement selon les correspondances de types.
+ * Un ticket portant plusieurs composants va dans le groupe de tous ses composants (« A + B »).
  *
  * Classe sans état ni dépendance : directement testable.
  */
@@ -114,20 +115,13 @@ final class SectionBuilder
     /** Section créée d'après une étiquette ou un composant porté par le ticket (même si la table a changé depuis). */
     public function comesFromTicket(ReleaseSection $section, JiraTicket $ticket): bool
     {
-        $values = match ($section->getSourceType()) {
-            SectionSourceType::Label => $ticket->getLabels(),
-            SectionSourceType::Component => $ticket->getComponents(),
-            default => [],
-        };
         $key = (string) $section->getSourceKey();
-        foreach ($values as $value) {
-            $value = LabelRuleSet::key($value);
-            if ($key === self::key($value) || (SectionSourceType::Component === $section->getSourceType() && str_starts_with($key, $value . self::SEPARATOR))) {
-                return true;
-            }
+        if (SectionSourceType::Label === $section->getSourceType()) {
+            return \in_array($key, array_map(static fn (string $l) => self::key(LabelRuleSet::key($l)), $ticket->getLabels()), true);
         }
 
-        return false;
+        return SectionSourceType::Component === $section->getSourceType()
+            && [] === array_diff(explode(LabelRuleSet::JOIN, explode(self::SEPARATOR, $key)[0]), array_map(LabelRuleSet::key(...), $ticket->getComponents()));
     }
 
     /**
@@ -137,7 +131,7 @@ final class SectionBuilder
     private function planForValues(string $issueType, array $labels, array $components, ?EpicReference $epic, IssueTypeRuleSet $rules): SectionPlan
     {
         $rule = $rules->match($issueType);
-        $component = ComponentGrouping::None === $rules->componentGrouping() ? null : $rules->components()->resolve($components);
+        $component = ComponentGrouping::None === $rules->componentGrouping() ? null : $rules->components()->resolveAll($components);
         $label = $rules->labels()->resolve($labels);
 
         if (null !== $component && ComponentGrouping::Primary === $rules->componentGrouping()) {

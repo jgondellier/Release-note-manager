@@ -8,7 +8,7 @@
 <div class="page-header">
     <div>
         <h1>Conversion des étiquettes et composants</h1>
-        <p class="muted">Cette table transforme le mot-clé Jira en titre lisible. Les tickets <strong>sans Epic</strong> sont regroupés par étiquette avant le regroupement par type ; le <strong>composant</strong> ne compte que pour les projets qui l'utilisent (réglage <em>Composant Jira</em> du projet). Un ticket portant plusieurs valeurs va dans celle de plus petite priorité ; une valeur absente de la table crée une section à son nom.</p>
+        <p class="muted">Cette table transforme le mot-clé Jira en titre lisible. Les tickets <strong>sans Epic</strong> sont regroupés par étiquette avant le regroupement par type ; le <strong>composant</strong> ne compte que pour les projets qui l'utilisent (réglage <em>Composant Jira</em> du projet). Un ticket portant plusieurs étiquettes va dans celle de plus petite priorité ; ses composants sont tous repris (« A + B ») ; une valeur absente de la table crée une section à son nom.</p>
     </div>
     <div class="actions"><a class="btn btn-primary" href="{{ path('label_mapping_new') }}">＋ Nouvelle conversion</a></div>
 </div>

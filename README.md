@@ -375,7 +375,9 @@ Chaque ticket est rangé dans **une seule** section, selon cette priorité :
   titres habituels, après les composants.
 - Les composants se traduisent dans la même table que les étiquettes : *Champ Jira* = **Composant**. Nom lisible, priorité,
   catégorie et *Ignorer* fonctionnent de la même façon ; la priorité donne aussi l'ordre des composants.
-- Un ticket portant plusieurs composants n'apparaît qu'une fois, sous celui de plus petite priorité.
+- Un ticket portant **plusieurs composants** est rangé avec ceux qui portent exactement les mêmes, sous un titre qui les
+  réunit : « Espace client + Traitements de nuit ». L'ordre dans Jira ne compte pas ; un composant *ignoré* n'est pas repris.
+  Il n'apparaît donc qu'une fois, et non sous chaque composant.
 - La **catégorie principale** d'une section se modifie dans son écran de texte (elle existe aussi pour une section manuelle).
 - Export HTML : affichez la colonne *Composants* dans Jira avant d'exporter.
 

@@ -53,7 +53,7 @@ final class LabelMappingType extends AbstractType
             ])
             ->add('position', IntegerType::class, [
                 'label' => 'Priorité / ordre',
-                'help' => 'Plus petit = prioritaire quand un ticket porte plusieurs étiquettes (ou composants), et section affichée plus haut.',
+                'help' => 'Plus petit = prioritaire quand un ticket porte plusieurs étiquettes, et section affichée plus haut. Les composants d\'un ticket sont tous repris, dans cet ordre.',
             ])
             ->add('ignored', CheckboxType::class, [
                 'label' => 'Ignorer cette valeur pour le regroupement',

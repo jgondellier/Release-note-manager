@@ -19,7 +19,7 @@
     {% set rows = g.rows %}
     {% set with_subject = rows|filter(r => r.subject)|length > 0 %}
     {% set with_priority = rows|filter(r => r.ticket.priority)|length > 0 %}
-    {% set with_components = rows|filter(r => r.ticket.components|length > (g.title is null ? 0 : 1))|length > 0 %}
+    {% set with_components = g.title is null and rows|filter(r => r.ticket.components)|length > 0 %}
     <section class="rn-section">
         <div class="rn-section-head"><h2>{{ title }} ({{ rows|length }})</h2></div>
         <div class="rn-table-wrap">
