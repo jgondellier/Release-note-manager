@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Page Confluence de regroupement d'une release sur une instance (Cloud ou Server) :
- * les pages des trois formats sont publiées sous cette page.
+ * les pages des formats sont publiées sous cette page.
  */
 #[ORM\Entity(repositoryClass: PublicationContainerRepository::class)]
 #[ORM\Table(name: 'publication_container')]

@@ -13,7 +13,7 @@
         {{ form_row(form.releaseDate) }}
         {% if form.status is defined %}{{ form_row(form.status) }}{% else %}<p class="small muted">Statut calculé par les publications : {{ release.status.label }}.</p>{% endif %}
         <dl class="dl small">
-            <dt>Version Jira</dt><dd>{{ release.jiraVersionName }} (n°{{ release.jiraVersionId }})</dd>
+            <dt>Version Jira</dt><dd>{{ release.jiraVersionName }}{% if not release.fromList %} (n°{{ release.jiraVersionId }}){% endif %}</dd>
             {% if release.jiraVersionReleaseDate %}<dt>Date Jira</dt><dd>{{ release.jiraVersionReleaseDate|date('d/m/Y') }}</dd>{% endif %}
             {% if release.jiraVersionDescription %}<dt>Description Jira</dt><dd>{{ release.jiraVersionDescription }}</dd>{% endif %}
         </dl>
@@ -22,13 +22,13 @@
     <section class="card">
         <h2>Introductions par format</h2>
         <div class="tabs" role="tablist" data-tabs>
-            <button type="button" class="tab active" data-tab="intro-it">IT</button>
+            <button type="button" class="tab active" data-tab="intro-it">Liste des tickets</button>
             <button type="button" class="tab" data-tab="intro-functional">Fonctionnel</button>
-            <button type="button" class="tab" data-tab="intro-communication">Communication</button>
         </div>
         <div data-tab-panel="intro-it">{{ form_row(form.itIntro) }}</div>
-        <div data-tab-panel="intro-functional" hidden>{{ form_row(form.functionalIntro) }}</div>
-        <div data-tab-panel="intro-communication" hidden>{{ form_row(form.communicationTitle) }}{{ form_row(form.communicationIntro) }}</div>
+        <div data-tab-panel="intro-functional" hidden>{{ form_row(form.functionalIntro) }}
+            {% if release.communicationIntro %}<details><summary class="small">Ancienne introduction de communication{{ release.functionalIntro ? '' : ' (utilisée tant que la présentation est vide)' }}</summary><div class="rn-text">{{ release.communicationIntro|rn_text }}</div></details>{% endif %}
+        </div>
     </section>
 </div>
 <div class="form-actions sticky-actions">

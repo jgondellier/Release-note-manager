@@ -27,12 +27,12 @@
             <h2 class="rn-group-title">{{ titles[key] }}</h2>
             {% for s in groups[key] %}
                 <div class="rn-card">
-                    <h3>{{ s.title }}</h3>
+                    {% if s.title != titles[key] %}<h3>{{ s.title }}</h3>{% endif %}
                     {% if s.section.audience %}<p class="rn-audience">Parcours concernés : {{ s.section.audience }}</p>{% endif %}
                     {% if s.content %}<div class="rn-text">{{ s.content|rn_text }}</div>{% endif %}
                     <div class="rn-boxes">{{ m.box('info', 'Impacts métier', s.section.impact) }}</div>
-                    {% if s.section.functionalShowTickets and s.tickets is not empty %}
-                        <ul class="rn-ticket-list">{% for t in s.tickets %}<li>{{ t.summary }}</li>{% endfor %}</ul>
+                    {% if s.listsTicketSummaries %}
+                        <ul class="rn-ticket-list">{% for t in s.summarizedTickets %}<li>{{ t.summary }}</li>{% endfor %}</ul>
                     {% endif %}
                     {{ m.links(s.links, 'Documentation') }}
                 </div>

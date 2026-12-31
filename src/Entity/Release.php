@@ -20,7 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Table « release_note » : RELEASE est un mot réservé MySQL.
  *
  * Règle métier : une seule release note par couple (projet, version Jira).
- * Les trois formats (IT, Fonctionnel, Communication) sont des variantes de cette source.
+ * Les deux formats (liste des tickets, fonctionnel) sont des variantes de cette source.
  */
 #[ORM\Entity(repositoryClass: ReleaseRepository::class)]
 #[ORM\Table(name: 'release_note')]
@@ -76,12 +76,12 @@ class Release
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $functionalIntro = null;
 
-    /** Titre accrocheur du format Communication (à défaut : titre éditorial). */
+    /** Titre de l'ancien format Communication (conservé, plus utilisé). */
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $communicationTitle = null;
 
-    /** Introduction courte du format Communication. */
+    /** Introduction de l'ancien format Communication (repli de l'introduction fonctionnelle). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $communicationIntro = null;
 

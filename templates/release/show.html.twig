@@ -26,7 +26,7 @@
             <a class="btn btn-secondary" href="{{ path('release_list_update', {id: release.id}) }}">Mettre à jour les tickets</a>
         {% endif %}
         <a class="btn btn-secondary" href="{{ path('release_preview', {id: release.id, format: 'it'}) }}">Prévisualiser</a>
-        <a class="btn btn-secondary" href="{{ path('release_email', {id: release.id, format: 'communication'}) }}">✉ E-mail</a>
+        <a class="btn btn-secondary" href="{{ path('release_email', {id: release.id, format: 'functional'}) }}">✉ E-mail</a>
         <a class="btn btn-secondary" href="{{ path('acceptance_edit', {id: release.id}) }}">{{ release.acceptanceReport ? 'PV de recette' : '＋ PV de recette' }}</a>
         <a class="btn btn-{{ atlassian_api ? 'secondary' : 'primary' }}" href="{{ path('release_confluence', {id: release.id}) }}">Copier pour Confluence</a>
         {% if atlassian_api %}{% if editable %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}{% endif %}
@@ -111,7 +111,6 @@
                 <h2>
                     <span data-format-only="it">{{ section.title }}</span>
                     <span data-format-only="functional" hidden>{{ section.titleFor(formats[1]) }}</span>
-                    <span data-format-only="communication" hidden>{{ section.titleFor(formats[2]) }}</span>
                 </h2>
                 <div class="section-badges">
                     {{ ui.category(section.category) }}
@@ -119,9 +118,8 @@
                     {% elseif section.sourceType.value == 'label' %}{{ ui.badge('Étiquette ' ~ section.sourceKey, 'neutral', 'Regroupement par étiquette Jira (tickets sans Epic)') }}
                     {% elseif section.sourceType.value == 'manual' %}{{ ui.badge('Manuelle', 'neutral') }}
                     {% else %}{{ ui.badge('Par type', 'neutral') }}{% endif %}
-                    <span class="vis{{ section.visibleIt ? ' on' }}" title="Visible en IT">IT</span>
+                    <span class="vis{{ section.visibleIt ? ' on' }}" title="Visible dans la liste des tickets">L</span>
                     <span class="vis{{ section.visibleFunctional ? ' on' }}" title="Visible en Fonctionnel">F</span>
-                    <span class="vis{{ section.visibleCommunication ? ' on' }}" title="Visible en Communication">C</span>
                     {% if section.delivered %}{{ ui.badge('Livraison confirmée', 'success') }}{% else %}{{ ui.badge('Livraison non confirmée', 'warning', 'Tickets non terminés et confirmation manuelle absente') }}{% endif %}
                 </div>
             </div>
@@ -137,21 +135,15 @@
 
         <div class="section-body">
             <div data-format-only="it">
-                {% if section.description %}<div class="rn-text">{{ section.description|rn_text }}</div>{% endif %}
-                {% if section.itContent %}<div class="rn-text"><h4>Contenu technique</h4>{{ section.itContent|rn_text }}</div>{% endif %}
+                {% if section.itContent %}<div class="rn-text"><h4>Complément technique</h4>{{ section.itContent|rn_text }}</div>{% endif %}
                 {% if section.risks %}<div class="callout callout-warning"><strong>Risques / vigilance</strong>{{ section.risks|rn_text }}</div>{% endif %}
                 {% if section.validation %}<div class="callout callout-info"><strong>Tests et validations</strong>{{ section.validation|rn_text }}</div>{% endif %}
-                {% if not section.description and not section.itContent %}<p class="placeholder">Aucun texte IT rédigé.</p>{% endif %}
             </div>
             <div data-format-only="functional" hidden>
                 {% if section.functionalContent %}<div class="rn-text">{{ section.functionalContent|rn_text }}</div>
+                {% elseif section.communicationContent %}<p class="placeholder">Wording fonctionnel vide : l'ancien texte de communication est utilisé.</p><div class="rn-text">{{ section.communicationContent|rn_text }}</div>
                 {% elseif section.description %}<p class="placeholder">Wording fonctionnel vide : le descriptif commun sera utilisé.</p><div class="rn-text">{{ section.description|rn_text }}</div>
                 {% else %}<p class="placeholder">Aucun wording fonctionnel rédigé.</p>{% endif %}
-            </div>
-            <div data-format-only="communication" hidden>
-                {% if section.communicationContent %}<div class="rn-text">{{ section.communicationContent|rn_text }}</div>
-                {% elseif section.functionalContent or section.description %}<p class="placeholder">Wording de communication vide : le texte fonctionnel ou le descriptif sera utilisé.</p>
-                {% else %}<p class="placeholder">Aucun wording de communication rédigé.</p>{% endif %}
             </div>
             {% if section.impact or section.actionRequired %}
             <div class="grid grid-2 compact">

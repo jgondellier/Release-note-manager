@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Release note par e-mail : aperçu, copier-coller (HTML riche), brouillon Outlook (.eml) et lien mailto (texte).
  */
-#[Route('/releases/{id}/email/{format}', requirements: ['id' => '\d+', 'format' => 'it|functional|communication'])]
+#[Route('/releases/{id}/email/{format}', requirements: ['id' => '\d+', 'format' => 'it|functional'])]
 final class ReleaseEmailController extends AbstractAppController
 {
     /** Longueur maximale du corps texte d'un lien mailto (limite des navigateurs et d'Outlook). */

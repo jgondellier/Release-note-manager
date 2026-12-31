@@ -88,19 +88,24 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         self::assertSame(0, $crawler->selectLink('Publier…')->count());
         self::assertSame(0, $crawler->selectLink('⟳ Actualiser depuis Jira')->count());
 
-        foreach (['it', 'functional', 'communication'] as $format) {
+        foreach (['it', 'functional'] as $format) {
             foreach (['confluence/' . $format, 'preview/' . $format, 'preview/' . $format . '/storage', 'email/' . $format] as $page) {
                 $this->client->request('GET', '/releases/' . $release->getId() . '/' . $page);
                 self::assertResponseIsSuccessful($page);
             }
         }
         $crawler = $this->client->request('GET', '/releases/' . $release->getId() . '/confluence/it');
-        self::assertSame('CCS 2.4.0 — Release note IT', $crawler->filter('#page-title')->attr('value'));
+        self::assertSame('CCS 2.4.0 — Liste des tickets', $crawler->filter('#page-title')->attr('value'));
         $pasted = (string) $crawler->filter('#paste-frame')->attr('srcdoc');
         self::assertStringContainsString('Date &lt;erron', $pasted);
         self::assertStringNotContainsString('ac:', $pasted);
         self::assertStringNotContainsString('seront remplac', $pasted, 'Pas de mention de republication automatique');
         self::assertStringNotContainsString('non livr', $pasted);
+        self::assertStringContainsString('<h2>Évolutions (2)</h2>', $pasted);
+        self::assertStringContainsString('<h2>Corrections (1)</h2>', $pasted);
+        self::assertStringNotContainsString('Priorité', $pasted, 'Colonne sans valeur masquée');
+        $this->client->request('GET', '/releases/' . $release->getId() . '/confluence/communication');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testCsvFileWithoutConnection(): void

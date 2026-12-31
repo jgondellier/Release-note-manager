@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Lock\LockFactory;
 
 /**
- * Publication des trois formats (et du PV de recette s'il existe) vers Confluence Cloud
+ * Publication des deux formats (et du PV de recette s'il existe) vers Confluence Cloud
  * et Server/DC (jusqu'à 8 cibles).
  *
  * - Chaque cible est traitée indépendamment : une erreur n'empêche pas les autres.
@@ -34,7 +34,7 @@ use Symfony\Component\Lock\LockFactory;
  * - Le mapping Publication (release, format, cible) conserve l'identifiant de page :
  *   une republication met à jour la même page.
  * - Chaque tentative est historisée (PublicationAttempt) sans aucun secret.
- * - Sur chaque instance, les trois pages sont rangées sous une page de regroupement
+ * - Sur chaque instance, les pages sont rangées sous une page de regroupement
  *   de la release (PublicationContainer), placée sous une page d'année (année de MEP),
  *   elle-même sous la page parente du projet. Un PV avec page parente dédiée va directement
  *   sous la page d'année de cette page dédiée.
@@ -57,7 +57,7 @@ class PublicationService
     /** @var array<string, string> identifiant des pages d'année résolues pendant cette exécution */
     private array $yearPages = [];
 
-    /** @return list<PublicationTargetRow> les 6 combinaisons possibles, disponibles ou non */
+    /** @return list<PublicationTargetRow> toutes les combinaisons format × instance, disponibles ou non */
     public function getTargetMatrix(Release $release): array
     {
         $project = $release->getProject();
@@ -324,7 +324,7 @@ class PublicationService
         \assert(null !== $project);
         $configured = 0;
         $published = 0;
-        // Le statut de la release ne dépend que des trois release notes (le PV est suivi à part).
+        // Le statut de la release ne dépend que des release notes (le PV est suivi à part).
         foreach (PublicationFormat::releaseNoteFormats() as $format) {
             foreach ($project->getConfiguredTargets() as $target) {
                 ++$configured;

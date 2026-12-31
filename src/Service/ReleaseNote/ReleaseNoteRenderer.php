@@ -11,7 +11,7 @@ use App\Service\ReleaseNote\Dto\ReleaseNoteView;
 use Twig\Environment;
 
 /**
- * Rendu des trois formats :
+ * Rendu des formats :
  * - HTML web (aperçu, styles riches) : templates/render/web/<format>.html.twig ;
  * - format de stockage Confluence (XHTML + macros ac:*, compatible Cloud et Server/DC) :
  *   templates/render/confluence/<format>.xml.twig. Aucun CSS n'y est utilisé : la mise

@@ -126,16 +126,16 @@ final class PublicationServiceTest extends DatabaseTestCase
         return $keys;
     }
 
-    public function testPublishesSixTargetsUnderOneContainerPerInstanceWithoutDuplicates(): void
+    public function testPublishesFourTargetsUnderOneContainerPerInstanceWithoutDuplicates(): void
     {
         $release = $this->prepare();
         /** @var PublicationService $service */
         $service = $this->service(PublicationService::class);
 
         $outcomes = $service->publish($release, $this->allTargets());
-        self::assertCount(6, $outcomes);
-        self::assertSame(array_fill(0, 6, PublicationOutcome::SUCCESS), array_map(static fn ($o) => $o->status, $outcomes));
-        self::assertSame(10, $this->pageCount(), '2 pages d\'année + 2 pages de regroupement + 6 pages de format');
+        self::assertCount(4, $outcomes);
+        self::assertSame(array_fill(0, 4, PublicationOutcome::SUCCESS), array_map(static fn ($o) => $o->status, $outcomes));
+        self::assertSame(8, $this->pageCount(), '2 pages d\'année + 2 pages de regroupement + 4 pages de format');
         self::assertSame(ReleaseStatus::Published, $release->getStatus());
 
         foreach (['cloud' => null, 'server' => '555'] as $instance => $projectParent) {
@@ -144,29 +144,29 @@ final class PublicationServiceTest extends DatabaseTestCase
             $container = $this->pageByTitle($instance, '— Release notes');
             self::assertSame('CCS 2.4.0 — Release notes', $container['title']);
             self::assertSame($year['id'], $container['parentId'], 'Page de regroupement sous la page d\'année');
-            foreach (['Release note IT', 'Release note fonctionnelle', 'Nouveautés'] as $title) {
+            foreach (['Liste des tickets', 'Release note fonctionnelle'] as $title) {
                 self::assertSame($container['id'], $this->pageByTitle($instance, $title)['parentId'], $title . ' rangée sous la page de regroupement (' . $instance . ')');
             }
-            self::assertSame(1, $container['version']['number'], 'Créée une seule fois malgré 3 formats');
+            self::assertSame(1, $container['version']['number'], 'Créée une seule fois malgré 2 formats');
         }
         self::assertCount(2, $release->getContainers());
 
         $service->publish($release, $this->allTargets());
-        self::assertSame(10, $this->pageCount(), 'Republication : aucune nouvelle page');
+        self::assertSame(8, $this->pageCount(), 'Republication : aucune nouvelle page');
         foreach (['cloud', 'server'] as $instance) {
             self::assertSame(1, $this->pageByTitle($instance, 'CCS — 2026')['version']['number'], 'Page d\'année jamais modifiée');
             self::assertSame(1, $this->pageByTitle($instance, '— Release notes')['version']['number'], 'Regroupement inchangé : pas de nouvelle version');
-            self::assertSame(2, $this->pageByTitle($instance, 'Release note IT')['version']['number']);
+            self::assertSame(2, $this->pageByTitle($instance, 'Liste des tickets')['version']['number']);
         }
-        self::assertSame(6, $this->em->getRepository(Publication::class)->count([]));
-        self::assertSame(12, $this->em->getRepository(PublicationAttempt::class)->count([]));
+        self::assertSame(4, $this->em->getRepository(Publication::class)->count([]));
+        self::assertSame(8, $this->em->getRepository(PublicationAttempt::class)->count([]));
     }
 
     public function testPagesPublishedBeforeContainerAreMovedUnderIt(): void
     {
         $release = $this->prepare();
         // Page IT publiée par une version précédente de l'application, directement sous la page parente.
-        $this->stores['server']['4000'] = ['id' => '4000', 'title' => 'CCS 2.4.0 — Release note IT', 'version' => ['number' => 3], 'parentId' => '555'];
+        $this->stores['server']['4000'] = ['id' => '4000', 'title' => 'CCS 2.4.0 — Liste des tickets', 'version' => ['number' => 3], 'parentId' => '555'];
 
         $outcomes = $this->service(PublicationService::class)->publish($release, ['it:server']);
 
@@ -190,8 +190,8 @@ final class PublicationServiceTest extends DatabaseTestCase
         foreach ($outcomes as $o) {
             $byTarget[$o->target->value][] = $o->status;
         }
-        self::assertSame(array_fill(0, 3, PublicationOutcome::SUCCESS), $byTarget['cloud']);
-        self::assertSame(array_fill(0, 3, PublicationOutcome::FAILED), $byTarget['server']);
+        self::assertSame(array_fill(0, 2, PublicationOutcome::SUCCESS), $byTarget['cloud']);
+        self::assertSame(array_fill(0, 2, PublicationOutcome::FAILED), $byTarget['server']);
         self::assertSame(ReleaseStatus::PartiallyPublished, $release->getStatus());
 
         $failed = $release->findPublication(PublicationFormat::Functional, PublicationTarget::Server);
@@ -212,7 +212,7 @@ final class PublicationServiceTest extends DatabaseTestCase
             }
         }
         self::assertSame(ReleaseStatus::Published, $release->getStatus());
-        self::assertSame(10, $this->pageCount());
+        self::assertSame(8, $this->pageCount());
     }
 
     public function testUnconfiguredTargetsAreSkipped(): void
@@ -223,7 +223,7 @@ final class PublicationServiceTest extends DatabaseTestCase
 
         $outcomes = $this->service(PublicationService::class)->publish($release, $this->allTargets());
         $skipped = array_filter($outcomes, static fn ($o) => PublicationOutcome::SKIPPED === $o->status);
-        self::assertCount(3, $skipped);
+        self::assertCount(2, $skipped);
         self::assertSame(ReleaseStatus::Published, $release->getStatus(), 'Toutes les cibles configurées sont publiées');
     }
 
@@ -263,7 +263,7 @@ final class PublicationServiceTest extends DatabaseTestCase
         $this->em->flush();
         $outcomes = $service->publish($release, $this->allTargets());
 
-        self::assertSame(array_fill(0, 6, PublicationOutcome::SUCCESS), array_map(static fn ($o) => $o->status, $outcomes));
+        self::assertSame(array_fill(0, 4, PublicationOutcome::SUCCESS), array_map(static fn ($o) => $o->status, $outcomes));
         self::assertSame($before, $this->pageCount(), 'Aucune page recréée');
         foreach (['cloud' => '900', 'server' => '901'] as $instance => $parent) {
             $year = $this->pageByTitle($instance, 'CCS — 2026');

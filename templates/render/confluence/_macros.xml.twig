@@ -36,6 +36,21 @@
 {% if links is not empty %}{% if title %}<p><strong>{{ title }}</strong></p>{% endif %}<ul>{% for l in links %}<li><a href="{{ l.url }}">{{ l.label }}</a></li>{% endfor %}</ul>{% endif %}
 {%- endmacro %}
 
+{# En-tête et pied de page : tableaux à fond clair et texte sombre. Un collage peut perdre des couleurs :
+   le contenu doit rester lisible sans elles (jamais de texte blanc ici). facts : [{label, html}], html déjà sûr. #}
+{% macro header(kicker, title, facts) -%}
+{% set brand = rn_theme().brand %}
+<table><tbody>
+<tr><td colspan="{{ facts|length }}" data-highlight-colour="{{ brand.primarySoft }}" style="background-color:{{ brand.primarySoft }};"><p><strong><span style="color:{{ brand.primary }};">{{ kicker }}</span></strong></p><p><strong><big>{{ title }}</big></strong></p></td></tr>
+<tr>{% for f in facts %}<td><p><strong>{{ f.label }}</strong></p><p>{{ f.html|raw }}</p></td>{% endfor %}</tr>
+</tbody></table>
+{%- endmacro %}
+
+{% macro band(text, paste = false) -%}
+{% set brand = rn_theme().brand %}
+<table><tbody><tr><td data-highlight-colour="{{ brand.primarySoft }}" style="background-color:{{ brand.primarySoft }};"><p>{{ text }}</p>{% if not paste %}<p><sub>Page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.</sub></p>{% endif %}</td></tr></tbody></table>
+{%- endmacro %}
+
 {% macro footer(doc, paste = false) -%}
-<hr /><p><sub>{{ doc.project.name }} · version {{ doc.release.jiraVersionName }}{% if doc.release.releaseDate %} · mise en production le {{ doc.release.releaseDate|date('d/m/Y') }}{% endif %}{% if not paste %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.{% endif %}</sub></p>
+{{ _self.band(doc.project.name ~ ' · version ' ~ doc.release.jiraVersionName ~ (doc.release.releaseDate ? ' · mise en production le ' ~ doc.release.releaseDate|date('d/m/Y')), paste) }}
 {%- endmacro %}

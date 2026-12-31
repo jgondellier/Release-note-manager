@@ -21,7 +21,7 @@ final class ConfluencePasteConverterTest extends TestCase
         self::assertStringNotContainsString('ac:', $html);
         self::assertStringNotContainsString('maxLevel', $html);
         self::assertStringContainsString('Impacts &amp; suites', $html);
-        self::assertMatchesRegularExpression('#<td style="background-color:\#DEEBFF;"><p>Texte <strong><span style="color:\#006644;">\[Terminé\]</span></strong></p></td>#', $html);
+        self::assertMatchesRegularExpression('#<td style="background-color:\#E7F3FD;"><p>Texte <strong><span style="color:\#0D7D50;">\[Terminé\]</span></strong></p></td>#', $html);
         self::assertStringContainsString('<a href="https://x/?a=1&amp;b=2">', $html);
         self::assertStringContainsString('<td></td>', $html, 'Cellule vide conservée (pas de balise auto-fermée)');
     }

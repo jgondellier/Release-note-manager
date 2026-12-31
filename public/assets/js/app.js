@@ -74,7 +74,7 @@
         });
     }
 
-    /* ---------- Onglets de format de l'éditeur (IT / Fonctionnel / Communication) ---------- */
+    /* ---------- Onglets de format de l'éditeur (liste des tickets / fonctionnel) ---------- */
     function initFormatTabs() {
         const tabs = document.querySelector('[data-format-tabs]');
         if (!tabs) return;

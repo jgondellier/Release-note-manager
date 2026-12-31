@@ -6,16 +6,19 @@ namespace App\Enum;
 
 enum PublicationFormat: string
 {
+    /** Liste des tickets par catégorie. */
     case It = 'it';
+    /** Texte rédigé, par catégorie. */
     case Functional = 'functional';
+    /** Ancien format, réuni avec le format fonctionnel : conservé pour lire les publications déjà enregistrées. */
     case Communication = 'communication';
     /** Procès-verbal de recette de la version (publié avec les release notes). */
     case AcceptanceReport = 'acceptance';
 
-    /** @return list<self> les trois formats de release note (hors PV de recette) */
+    /** @return list<self> les deux formats de release note (hors PV de recette) */
     public static function releaseNoteFormats(): array
     {
-        return [self::It, self::Functional, self::Communication];
+        return [self::It, self::Functional];
     }
 
     public function isReleaseNote(): bool
@@ -26,9 +29,9 @@ enum PublicationFormat: string
     public function label(): string
     {
         return match ($this) {
-            self::It => 'IT interne',
+            self::It => 'Liste des tickets',
             self::Functional => 'Fonctionnel',
-            self::Communication => 'Communication',
+            self::Communication => 'Communication (ancien format)',
             self::AcceptanceReport => 'PV de recette',
         };
     }
@@ -36,8 +39,8 @@ enum PublicationFormat: string
     public function audience(): string
     {
         return match ($this) {
-            self::It => 'Développeurs, exploitation, support et équipes IT',
-            self::Functional => 'Product Owners, métiers, support fonctionnel',
+            self::It => 'Équipes projet, exploitation et support',
+            self::Functional => 'Métiers, utilisateurs, support fonctionnel',
             self::Communication => 'Utilisateurs opérationnels',
             self::AcceptanceReport => 'Recette, Product Owner, responsables de livraison',
         };
@@ -47,7 +50,7 @@ enum PublicationFormat: string
     public function pageSuffix(): string
     {
         return match ($this) {
-            self::It => 'Release note IT',
+            self::It => 'Liste des tickets',
             self::Functional => 'Release note fonctionnelle',
             self::Communication => 'Nouveautés',
             self::AcceptanceReport => 'PV de recette',

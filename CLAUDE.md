@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projet
 
-Release Note Manager : application Symfony 7.4 LTS (PHP 8.2, plateforme figée à 8.2.0 dans `composer.json`) qui importe les tickets d'une Fix Version Jira (Cloud et Server/DC), aide à rédiger trois release notes (IT interne, Fonctionnel, Communication) et un PV de recette, puis les publie dans Confluence (Cloud et Server/DC) ou les envoie par e-mail. Usage **local** sur un poste Windows (EasyPHP + MySQL), **sans authentification**, comme WSUse. Tout le code, les commentaires, l'interface, les messages de commit et le README sont **en français** : garder cette langue.
+Release Note Manager : application Symfony 7.4 LTS (PHP 8.2, plateforme figée à 8.2.0 dans `composer.json`) qui importe les tickets d'une Fix Version Jira (Cloud et Server/DC), aide à rédiger deux release notes (liste des tickets par catégorie : `it` ; texte rédigé : `functional`) et un PV de recette, puis les publie dans Confluence (Cloud et Server/DC) ou les envoie par e-mail. Usage **local** sur un poste Windows (EasyPHP + MySQL), **sans authentification**, comme WSUse. Tout le code, les commentaires, l'interface, les messages de commit et le README sont **en français** : garder cette langue.
 
 ## Commandes
 
@@ -42,7 +42,7 @@ PHPUnit échoue sur les avertissements et les tests « risky ».
 
 **Texte saisi** : `TextFormatter` (filtres Twig `rn_text`, `rn_inline`) échappe tout puis applique une syntaxe légère et lie les clés de tickets Jira connues. Le statut « sûr » d'un filtre Twig est décidé **à la compilation** : une valeur passée en argument de macro n'est plus vue comme sûre ; pour l'e-mail, utiliser `rn_email_text` (texte brut) plutôt que d'enchaîner les filtres.
 
-**Charte** : couleurs du format Communication et de l'e-mail définies une seule fois dans `ReleaseNote/Design/CommunicationTheme.php` (variables CSS `--ds-*` côté web, paramètres des macros côté Confluence).
+**Formats** : `PublicationFormat::Communication` n'est plus proposé ; le cas et les colonnes `communication*` restent pour lire l'existant (repli des textes fonctionnels vides). **Charte** : palette Cardif Digital Platform v2.2 dans `ReleaseNote/Design/DesignSystem.php` (e-mail, Confluence) et `release-note.css` (aperçu) ; macros `header` et `band` pour Confluence, jamais de texte blanc dans un contenu à coller.
 
 **Publication (`src/Service/Publication`, `Confluence`)** : page parente du projet → page d'année de MEP (`<Projet> — <Année>`, retrouvée par titre, déplacée si la page parente change) → page de regroupement de la version → pages de format. Pas de doublon : identifiant mémorisé, puis recherche par titre, création en dernier recours ; conflit 409 relu et rejoué.
 

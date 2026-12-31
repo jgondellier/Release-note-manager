@@ -1,8 +1,8 @@
 # Release Note Manager
 
 Application Symfony 7.4 LTS de production de release notes à partir de Jira, avec maîtrise
-complète du wording, trois formats éditoriaux (IT interne, Fonctionnel, Communication) et
-publication vers **Confluence Cloud** et **Confluence Server / Data Center** (jusqu'à 6 cibles).
+complète du wording, deux formats (liste des tickets, fonctionnel) et
+publication vers **Confluence Cloud** et **Confluence Server / Data Center** (jusqu'à 4 cibles).
 
 - Connexions Jira / Confluence (Cloud et Server/DC) administrées depuis l'interface, secrets chiffrés.
 - Import des tickets **de la seule Fix Version choisie**, pagination Cloud (`nextPageToken`) et Server (`startAt`).
@@ -79,8 +79,8 @@ sont ignorés, et signalés. 5 Mo au plus (et `upload_max_filesize` de PHP pour 
 - Le regroupement est celui décrit au § 15 (Epic, étiquette, type). Le titre d'un Epic vient de son ticket ou de la colonne
   *Parent summary* ; sinon sa clé sert de titre, à compléter dans l'éditeur.
 - **Statut** : un ticket est terminé si sa catégorie, son statut (*Terminé*, *Fermé*, *Done*…) ou sa résolution le dit.
-  Sans statut dans la liste, cochez *Tous ces tickets sont terminés*, sinon le format Communication présente les
-  sections « en cours de finalisation ».
+  Sans statut dans la liste, cochez *Tous ces tickets sont terminés*, sinon la livraison est signalée
+  comme non confirmée.
 - **Liens vers Jira** : créés avec l'adresse de la connexion Jira du projet, si elle est renseignée. La connexion est
   facultative.
 
@@ -320,7 +320,7 @@ php bin/console app:connection:test 3      # une seule
    (**sous-tâches exclues**)
    (l'identifiant de version évite toute ambiguïté ; chaque ticket reçu est en outre contrôlé).
 4. *Importer et créer le brouillon*.
-5. Éditeur : onglets **IT interne / Fonctionnel / Communication**, sections (glisser-déposer ou ↑↓),
+5. Éditeur : onglets **Liste des tickets / Fonctionnel**, sections (glisser-déposer ou ↑↓),
    *Modifier le wording* (formulaire à onglets + aperçu immédiat), déplacement de tickets (liste déroulante),
    retrait/réinclusion, ajout par clé, section manuelle.
 6. **Actualiser depuis Jira** : un plan est présenté (ajouts, métadonnées, retraits potentiels, sections
@@ -366,22 +366,28 @@ Syntaxe des champs de texte : ligne vide = paragraphe, `- ` = puce, `1. ` = list
 commentaires de test du PV, « liée à … ») pour les préfixes connus de la release : clé du projet Jira et projets
 des tickets, Epics et anomalies importés — « UTF-8 » ou « ISO-9001 » ne deviennent pas des liens.
 
-### Charte graphique (format Communication)
+### Les deux formats
 
-Le format **Communication** suit un petit design system : jetons de couleur (marque, neutres, catégories,
-états), échelles d'espacement et de rayon, composants (bandeau, synthèse chiffrée, cartes par catégorie,
-« Ce qui change pour vous », corrections, encadrés « en cours » et « à faire »). Les jetons sont définis **à un
-seul endroit**, `src/Service/ReleaseNote/Design/CommunicationTheme.php`, et servent à la fois à l'aperçu web
-(variables CSS `--ds-*`) et à la page Confluence (couleurs des macros panel et status). Pour appliquer la charte
-de l'entreprise, modifiez les valeurs de ce fichier (contrastes WCAG AA ≥ 4,5:1 à conserver).
+| Format | Contenu |
+|---|---|
+| **Liste des tickets** | un tableau par catégorie (évolutions, corrections, autres, techniques) : clé, type, résumé, sujet (section) et statut ; priorité et composants s'ils sont renseignés. Puis, s'ils sont saisis, les compléments techniques, risques et validations, et les actions à prévoir. |
+| **Fonctionnel** | présentation de la version, puis par catégorie : titre, texte rédigé, impacts métier, liens, et au choix les résumés des tickets sans clé Jira (toujours affichés si aucun texte n'est rédigé). |
 
-Compteurs du format **Fonctionnel** : nombre de **tickets** par catégorie, chacun selon son propre type
-(*Types de tickets*), et non nombre de sections (le ticket Epic lui-même n'est pas compté).
+- **Catégorie d'un ticket** (liste et compteurs) : celle de son propre type (*Types de tickets*) ; à défaut, celle de sa
+  section. Le ticket Epic n'est pas listé, son titre étant le sujet de ses tickets, sauf s'il est seul dans sa section.
+- **Ancien format Communication** : supprimé. Ses textes restent en base et sont utilisés par le format Fonctionnel tant
+  que le texte fonctionnel est vide. Les pages déjà publiées dans Confluence ne sont ni modifiées ni supprimées.
+- **Modifier les templates** : `templates/render/confluence/it.xml.twig` et `functional.xml.twig` (aperçu : même nom dans
+  `templates/render/web`).
+- **Charte** : palette du design system Cardif Digital Platform v2.2, police Open Sans, en-tête et pied de page sur chaque
+  document (PV compris). Couleurs de l'e-mail et de Confluence : `src/Service/ReleaseNote/Design/DesignSystem.php` et
+  `ConfluencePasteConverter.php` ; de l'aperçu : `public/assets/css/release-note.css`. Dans Confluence, les bandeaux restent
+  clairs avec un texte sombre, pour rester lisibles si des couleurs sont perdues au collage.
 
 ### Envoi par e-mail
 
 Bouton **✉ E-mail** (éditeur et aperçus) : version de la release note conçue pour les messageries
-(mise en page en tableaux et styles en ligne, rendue correctement par Outlook), pour chacun des trois formats.
+(mise en page en tableaux et styles en ligne, rendue correctement par Outlook), pour chacun des deux formats.
 
 - **Ouvrir dans Outlook (.eml)** : télécharge un brouillon ; ouvert, Outlook l'affiche comme un **nouveau
   message mis en forme**, objet et destinataires (À / Cc saisis sur l'écran) déjà remplis, prêt à envoyer.
@@ -395,7 +401,7 @@ Si la release est publiée, un lien « Consulter la version complète dans Confl
 
 ## 16. Publication et republication
 
-1. **Publier…** : matrice des 6 cibles (3 formats × 2 instances). Les cibles non configurées ou
+1. **Publier…** : matrice des 4 cibles (2 formats × 2 instances). Les cibles non configurées ou
    désactivées sont grisées. Indications « Jamais publiée », « À jour », « Modifiée depuis la publication ».
 2. **Vérifier avant publication** : tableau de confirmation (release, format, destination, espace,
    titre de page, résultat attendu : création ou mise à jour de la page n°…, version n → n+1).
@@ -573,7 +579,7 @@ n'est contactée.
 Couverture fonctionnelle : accès direct sans connexion, protection CSRF, accès local seulement aux écrans
 Mises à jour et Sauvegarde, validation des formulaires, chiffrement/déchiffrement, regroupement par Epic, par étiquette (conversion, priorité, étiquettes ignorées) et par type, respect de
 la Fix Version (JQL + filtrage défensif), pagination Cloud et Server, absence de doublons à l'import et à
-l'actualisation, actualisation sans perte de wording ni de classement, rendu des trois formats (et XHTML
+l'actualisation, actualisation sans perte de wording ni de classement, rendu des deux formats (et XHTML
 Confluence bien formé), création / mise à jour de pages Cloud et Server, conflit de version, isolation des
 erreurs entre cibles, nouvelles tentatives, parcours complet de l'éditeur via HTTP.
 
@@ -685,7 +691,7 @@ navigateur. Le XHTML est validé (bien formé) avant envoi.
 | `GET /releases/{id}/confluence/{format}` | copie pour Confluence |
 | `GET /releases/{id}` | éditeur |
 | `GET|POST /releases/{id}/refresh` | plan puis application de l'actualisation |
-| `GET /releases/{id}/preview/{it|functional|communication}[/storage]` | aperçus |
+| `GET /releases/{id}/preview/{it|functional}[/storage]` | aperçus |
 | `/sections/{id}/…`, `/tickets/{id}/…` | édition, déplacement, réordonnancement |
 | `GET /releases/{id}/publish`, `POST …/confirm`, `POST …/execute` | publication |
 | `GET /releases/{id}/publications`, `POST /publications/{id}/retry` | historique, nouvelle tentative |
@@ -884,7 +890,7 @@ Correspondance avec le cahier des charges :
   pied de page publiée).
 - Après un changement de page parente, seules les pages d'année des releases republiées sont déplacées : les
   années sans republication restent à l'ancien emplacement.
-- La publication est synchrone (6 cibles maximum, délais bornés par `APP_HTTP_MAX_DURATION`) ; pas de file
+- La publication est synchrone (4 cibles maximum, délais bornés par `APP_HTTP_MAX_DURATION`) ; pas de file
   d'attente asynchrone.
 - Verrous de publication sur fichiers locaux (`var/lock`) : adaptés à un seul serveur web ; en
   multi-serveurs, configurer un store partagé (`framework.lock`).

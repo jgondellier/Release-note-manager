@@ -38,13 +38,10 @@ final class ReleaseNoteViewBuilder
         usort($sections, static fn (ReleaseSection $a, ReleaseSection $b) => [$a->getPosition(), $a->getId()] <=> [$b->getPosition(), $b->getId()]);
 
         $views = [];
-        $pending = [];
         $actions = [];
         $warnings = [];
-        $typeStats = [];
         $categoryStats = [];
-        $components = [];
-        $ticketCount = 0;
+        $ticketsByCategory = [];
         $rules = $this->mappingResolver->forProject($project);
 
         foreach ($sections as $section) {
@@ -60,7 +57,7 @@ final class ReleaseNoteViewBuilder
                 $warnings[] = sprintf('« %s » : pas de texte spécifique au format %s, le descriptif commun est utilisé.', $title, $format->label());
             }
             if (null === $content && PublicationFormat::It !== $format) {
-                $warnings[] = sprintf('« %s » : aucun texte rédigé pour le format %s.', $title, $format->label());
+                $warnings[] = sprintf('« %s » : aucun texte rédigé pour le format %s, seuls les résumés des tickets sont affichés.', $title, $format->label());
             }
             foreach ($tickets as $ticket) {
                 if (TicketSyncState::Active !== $ticket->getSyncState()) {
@@ -68,7 +65,7 @@ final class ReleaseNoteViewBuilder
                 }
             }
 
-            $view = new SectionView(
+            $views[] = new SectionView(
                 section: $section,
                 title: $title,
                 category: $section->getCategory(),
@@ -78,27 +75,26 @@ final class ReleaseNoteViewBuilder
                 links: $this->linkParser->parse($section->getLinks()),
             );
 
-            if (PublicationFormat::Communication === $format && !$view->delivered) {
-                $pending[] = $view;
-                $warnings[] = sprintf('« %s » : livraison non confirmée (tickets non terminés) — présentée « en cours de finalisation ».', $title);
-            } else {
-                $views[] = $view;
+            if (PublicationFormat::Functional === $format && [] !== $tickets && !$section->isDelivered()) {
+                $warnings[] = sprintf('« %s » : livraison non confirmée (tickets non terminés).', $title);
             }
 
             if (null !== $section->getActionRequired()) {
                 $actions[] = ['title' => $title, 'text' => $section->getActionRequired()];
             }
             foreach ($tickets as $ticket) {
-                ++$ticketCount;
-                $typeStats[$ticket->getIssueType()] = ($typeStats[$ticket->getIssueType()] ?? 0) + 1;
-                // Compteurs par catégorie : chaque ticket selon son propre type (pas la catégorie de sa section) ;
-                // le ticket Epic lui-même n'est pas une évolution supplémentaire.
-                if ($ticket->getEpicKey() !== $ticket->getJiraKey()) {
-                    $category = $rules->match($ticket->getIssueType())->category->value;
-                    $categoryStats[$category] = ($categoryStats[$category] ?? 0) + 1;
+                $isSectionEpic = $ticket->getEpicKey() === $ticket->getJiraKey();
+                // Chaque ticket selon son propre type ; à défaut de correspondance, la catégorie de sa section.
+                $category = $rules->match($ticket->getIssueType())->category;
+                if (SectionCategory::Other === $category) {
+                    $category = $section->getCategory();
                 }
-                foreach ($ticket->getComponents() as $component) {
-                    $components[$component] = true;
+                // Le ticket Epic n'est pas une évolution de plus : son titre est déjà celui de la section.
+                if (!$isSectionEpic) {
+                    $categoryStats[$category->value] = ($categoryStats[$category->value] ?? 0) + 1;
+                }
+                if (!$isSectionEpic || 1 === \count($tickets)) {
+                    $ticketsByCategory[$category->value][] = ['ticket' => $ticket, 'subject' => $title];
                 }
             }
         }
@@ -107,27 +103,20 @@ final class ReleaseNoteViewBuilder
         if ($unassigned > 0) {
             $warnings[] = sprintf('%d ticket(s) non classé(s) : ils n\'apparaissent dans aucun format.', $unassigned);
         }
-        if ([] === $views && [] === $pending) {
+        if ([] === $views) {
             $warnings[] = 'Aucune section visible dans ce format.';
         }
-        arsort($typeStats);
-        $componentList = array_keys($components);
-        sort($componentList, SORT_NATURAL | SORT_FLAG_CASE);
-
         return new ReleaseNoteView(
             format: $format,
             release: $release,
             project: $project,
-            title: $this->titleFor($release, $format),
+            title: $release->getTitle(),
             intro: $this->introFor($release, $format),
             sections: $views,
-            pendingSections: $pending,
             links: $this->linkParser->parse($release->getUsefulLinks()),
             actions: $actions,
-            typeStats: $typeStats,
             categoryStats: $categoryStats,
-            components: $componentList,
-            ticketCount: $ticketCount,
+            ticketsByCategory: $ticketsByCategory,
             jiraVersionUrl: $this->jiraVersionUrl($release),
             warnings: array_values(array_unique($warnings)),
         );
@@ -138,12 +127,12 @@ final class ReleaseNoteViewBuilder
     {
         $specific = match ($format) {
             PublicationFormat::It => $section->getItContent(),
-            PublicationFormat::Functional => $section->getFunctionalContent(),
-            PublicationFormat::Communication => $section->getCommunicationContent() ?? $section->getFunctionalContent(),
+            // Les textes saisis pour l'ancien format Communication servent tant que le texte fonctionnel est vide.
+            PublicationFormat::Functional, PublicationFormat::Communication => $section->getFunctionalContent() ?? $section->getCommunicationContent(),
             PublicationFormat::AcceptanceReport => null,
         };
         if (PublicationFormat::It === $format) {
-            // En IT, le descriptif et le contenu technique sont affichés séparément.
+            // Liste des tickets : le contenu technique est facultatif, sans repli.
             return [$specific, false];
         }
         if (null !== $specific) {
@@ -153,19 +142,11 @@ final class ReleaseNoteViewBuilder
         return [$section->getDescription(), null !== $section->getDescription()];
     }
 
-    private function titleFor(Release $release, PublicationFormat $format): string
-    {
-        return PublicationFormat::Communication === $format && null !== $release->getCommunicationTitle()
-            ? $release->getCommunicationTitle()
-            : $release->getTitle();
-    }
-
     private function introFor(Release $release, PublicationFormat $format): ?string
     {
         return match ($format) {
             PublicationFormat::It => $release->getItIntro(),
-            PublicationFormat::Functional => $release->getFunctionalIntro(),
-            PublicationFormat::Communication => $release->getCommunicationIntro(),
+            PublicationFormat::Functional, PublicationFormat::Communication => $release->getFunctionalIntro() ?? $release->getCommunicationIntro(),
             PublicationFormat::AcceptanceReport => null,
         };
     }

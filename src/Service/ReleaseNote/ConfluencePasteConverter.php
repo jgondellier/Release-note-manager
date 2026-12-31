@@ -11,8 +11,9 @@ namespace App\Service\ReleaseNote;
  */
 final class ConfluencePasteConverter
 {
-    private const STATUS_COLORS = ['Green' => '#006644', 'Red' => '#BF2600', 'Yellow' => '#974F0C', 'Blue' => '#0747A6', 'Purple' => '#403294', 'Grey' => '#42526E'];
-    private const CALLOUT_COLORS = ['info' => '#DEEBFF', 'note' => '#FFFAE6', 'tip' => '#E3FCEF', 'warning' => '#FFEBE6'];
+    /** Palette Cardif Digital Platform : teintes 700 / 800 pour le texte, 0 pour les fonds. */
+    private const STATUS_COLORS = ['Green' => '#0D7D50', 'Red' => '#990000', 'Yellow' => '#994A00', 'Blue' => '#0C528D', 'Purple' => '#0C528D', 'Grey' => '#4D4D4D'];
+    private const CALLOUT_COLORS = ['info' => '#E7F3FD', 'note' => '#FFF8F1', 'tip' => '#E7F2ED', 'warning' => '#FFE5E5'];
 
     public function convert(string $storage): string
     {
@@ -35,6 +36,14 @@ final class ConfluencePasteConverter
         }
         foreach (iterator_to_array($xpath->query('//ac:*') ?: []) as $rest) {
             $rest->parentNode?->removeChild($rest);
+        }
+
+        // Pleine largeur, et un paragraphe vide entre deux tableaux voisins : Confluence les accolerait sinon.
+        foreach (iterator_to_array($document->getElementsByTagName('table')) as $table) {
+            $table->setAttribute('style', 'width:100%;');
+            if ('table' === $table->nextSibling?->nodeName) {
+                $table->parentNode?->insertBefore($document->createElement('p', "\u{00A0}"), $table->nextSibling);
+            }
         }
 
         $html = '';

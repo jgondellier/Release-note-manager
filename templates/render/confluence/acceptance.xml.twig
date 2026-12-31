@@ -24,11 +24,13 @@
 {% set scope = pv.scopeItems %}
 {% set tests = pv.testItems %}
 {% set anomalies = pv.anomalyItems %}
-{% set header %}
-<p><strong>Procès-verbal de tests système</strong></p>
-<p>{{ c.status(pv.documentStatus.label|upper, pv.documentStatus.confluenceColour) }} {{ c.status(pv.versionLabel, 'Blue') }}{% if pv.mepDate %} {{ c.status('MEP ' ~ pv.mepDate|date('d/m/Y'), 'Grey') }}{% endif %}{% if pv.decision %} {{ c.status(pv.decision.label, pv.decision.confluenceColour) }}{% endif %}</p>
-{% endset %}
-{{ c.panel(pv.documentTitle, header, '#EAF0FB', '#2451B7') }}
+{% set state %}{{ c.status(pv.documentStatus.label|upper, pv.documentStatus.confluenceColour) }}{% endset %}
+{% set version %}{{ pv.versionLabel }}{% endset %}
+{% set facts = [{label: 'Version', html: version}] %}
+{% if pv.mepDate %}{% set facts = facts|merge([{label: 'Date MEP', html: pv.mepDate|date('d/m/Y')}]) %}{% endif %}
+{% set facts = facts|merge([{label: 'État du document', html: state}]) %}
+{% if pv.decision %}{% set decision %}{{ c.status(pv.decision.label, pv.decision.confluenceColour) }}{% endset %}{% set facts = facts|merge([{label: 'Décision', html: decision}]) %}{% endif %}
+{{ c.header(release.project.name ~ ' · Procès-verbal de tests système', pv.documentTitle, facts) }}
 {{ c.toc() }}
 
 <h2>1. Identification de la recette</h2>
@@ -138,4 +140,4 @@
 <td><p><strong>Nom :</strong> {{ pv.acceptanceSignatory ?? '' }}</p><p><strong>Date :</strong> {{ pv.acceptanceSignedAt ? pv.acceptanceSignedAt|date('d/m/Y') : '' }}</p></td>
 </tr>
 </tbody></table>
-<hr /><p><sub>{{ release.project.name }} · version {{ release.jiraVersionName }}{% if pv.jiraSyncedAt %} · données Jira extraites le {{ pv.jiraSyncedAt|date('d/m/Y à H:i') }}{% endif %}{% if not paste %} · page générée par Release Note Manager. Les modifications manuelles de cette page seront remplacées lors de la prochaine publication.{% endif %}</sub></p>
+{{ c.band(release.project.name ~ ' · version ' ~ release.jiraVersionName ~ (pv.jiraSyncedAt ? ' · données extraites le ' ~ pv.jiraSyncedAt|date('d/m/Y à H:i')), paste) }}
