@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Copie d'une release note ou du PV vers une page Confluence, sans API.
+ * Copie du PV vers une page Confluence, sans API. Une release note se copie depuis son aperçu.
  */
 final class ConfluenceCopyController extends AbstractAppController
 {
@@ -19,21 +19,18 @@ final class ConfluenceCopyController extends AbstractAppController
     public function show(Release $release, string $format, ReleaseNoteRenderer $renderer): Response
     {
         $publicationFormat = PublicationFormat::from($format);
-        if (PublicationFormat::AcceptanceReport === $publicationFormat && null === $release->getAcceptanceReport()) {
-            return $this->redirectToRoute('acceptance_edit', ['id' => $release->getId()]);
+        if ($publicationFormat->isReleaseNote()) {
+            return $this->redirectToRoute('release_preview', ['id' => $release->getId(), 'format' => $format]);
         }
-        $formats = PublicationFormat::releaseNoteFormats();
-        if (null !== $release->getAcceptanceReport()) {
-            $formats[] = PublicationFormat::AcceptanceReport;
+        if (null === $release->getAcceptanceReport()) {
+            return $this->redirectToRoute('acceptance_edit', ['id' => $release->getId()]);
         }
 
         return $this->render('release/confluence.html.twig', [
             'release' => $release,
             'format' => $publicationFormat,
-            'formats' => $formats,
             'page_title' => $renderer->pageTitle($release, $publicationFormat),
             'html' => $renderer->renderPaste($release, $publicationFormat),
-            'warnings' => $publicationFormat->isReleaseNote() ? $renderer->buildView($release, $publicationFormat)->warnings : [],
         ]);
     }
 }

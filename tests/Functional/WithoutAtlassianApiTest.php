@@ -89,13 +89,16 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         self::assertSame(0, $crawler->selectLink('⟳ Actualiser depuis Jira')->count());
 
         foreach (['it', 'functional'] as $format) {
-            foreach (['confluence/' . $format, 'preview/' . $format, 'preview/' . $format . '/storage', 'email/' . $format] as $page) {
+            foreach (['preview/' . $format, 'preview/' . $format . '/storage', 'email/' . $format] as $page) {
                 $this->client->request('GET', '/releases/' . $release->getId() . '/' . $page);
                 self::assertResponseIsSuccessful($page);
             }
         }
         $crawler = $this->client->request('GET', '/releases/' . $release->getId() . '/confluence/it');
-        self::assertSame('CCS 2.4.0 — Liste des tickets', $crawler->filter('#page-title')->attr('value'));
+        self::assertResponseRedirects('/releases/' . $release->getId() . '/preview/it');
+        $crawler = $this->client->followRedirect();
+        self::assertSame('CCS 2.4.0 — Liste des tickets', $crawler->filter('#page-title')->text());
+        self::assertSelectorExists('button[data-copy-email="#paste-frame"]');
         $pasted = (string) $crawler->filter('#paste-frame')->attr('srcdoc');
         self::assertStringContainsString('Date &lt;erron', $pasted);
         self::assertStringNotContainsString('ac:', $pasted);
@@ -125,7 +128,7 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         $ticket = $this->em->getRepository(JiraTicket::class)->findOneBy([]);
         self::assertSame('Relevé généré', $ticket->getSummary());
         self::assertSame('', $ticket->getJiraUrl());
-        $this->client->request('GET', '/releases/' . $ticket->getRelease()->getId() . '/confluence/it');
+        $this->client->request('GET', '/releases/' . $ticket->getRelease()->getId() . '/preview/it');
         self::assertStringNotContainsString('href=""', (string) $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('href=&quot;&quot;', (string) $this->client->getResponse()->getContent());
         @unlink($path);
@@ -171,8 +174,8 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         self::assertSelectorTextContains('.section-list', 'Composant front web › paiement');
         self::assertSelectorTextContains('.section-list select', 'Espace client › paiement');
         foreach (['functional' => ['<h2>Espace client</h2>', '<h3>paiement</h3>', '<h2>Corrections</h2>'], 'it' => ['<h2>Espace client (2)</h2>', '<h2>Corrections (1)</h2>']] as $format => $expected) {
-            $crawler = $this->client->request('GET', '/releases/' . $id . '/confluence/' . $format);
-            $html = html_entity_decode((string) $this->client->getResponse()->getContent());
+            $crawler = $this->client->request('GET', '/releases/' . $id . '/preview/' . $format);
+            $html = (string) preg_replace('/ style="[^"]*"/', '', (string) $crawler->filter('#paste-frame')->attr('srcdoc'));
             foreach ($expected as $text) {
                 self::assertStringContainsString($text, $html);
             }
