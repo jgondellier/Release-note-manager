@@ -11,6 +11,7 @@ use App\Service\AcceptanceReport\AcceptanceReportService;
 use App\Service\Http\ExternalApiException;
 use App\Service\ReleaseNote\ReleaseNoteRenderer;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -25,6 +26,8 @@ final class AcceptanceReportController extends AbstractAppController
     public function __construct(
         private readonly AcceptanceReportService $service,
         private readonly EntityManagerInterface $em,
+        #[Autowire(param: 'app.atlassian_api')]
+        private readonly bool $atlassianApi,
     ) {
     }
 
@@ -58,6 +61,12 @@ final class AcceptanceReportController extends AbstractAppController
             return $this->redirectToRoute('release_show', ['id' => $release->getId()]);
         }
         $report = $this->service->create($release);
+        if ($this->withoutJira($release)) {
+            $counts = $this->service->refreshFromTickets($report);
+            $this->addFlash('success', sprintf('PV créé avec les tickets de la release : %d fiche(s) dans le périmètre, %d anomalie(s).', $counts['scope'], $counts['anomalies']));
+
+            return $this->redirectToRoute('acceptance_edit', ['id' => $release->getId()]);
+        }
         try {
             $counts = $this->service->refreshFromJira($report);
             $this->addFlash('success', sprintf('PV créé. Jira : %d fiche(s) dans le périmètre, %d avec des commentaires de tests, %d anomalie(s).', $counts['scope'], $counts['tests'], $counts['anomalies']));
@@ -74,6 +83,12 @@ final class AcceptanceReportController extends AbstractAppController
         $this->assertCsrf($request, 'acceptance-refresh-' . $release->getId());
         $report = $release->getAcceptanceReport();
         if (null === $report || $release->isArchived()) {
+            return $this->redirectToRoute('acceptance_edit', ['id' => $release->getId()]);
+        }
+        if ($this->withoutJira($release)) {
+            $counts = $this->service->refreshFromTickets($report);
+            $this->addFlash('success', sprintf('Tickets de la release repris : %d fiche(s) dans le périmètre, %d anomalie(s). Les textes saisis n\'ont pas été modifiés.', $counts['scope'], $counts['anomalies']));
+
             return $this->redirectToRoute('acceptance_edit', ['id' => $release->getId()]);
         }
         try {
@@ -135,5 +150,11 @@ final class AcceptanceReportController extends AbstractAppController
         }
 
         return $this->redirectToRoute('release_show', ['id' => $release->getId()]);
+    }
+
+    /** Données du PV prises dans les tickets importés : API désactivées ou release créée à partir d'une liste. */
+    private function withoutJira(Release $release): bool
+    {
+        return !$this->atlassianApi || $release->isFromList();
     }
 }

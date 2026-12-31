@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mettre à jour les tickets — {{ release.title }}{% endblock %}
+{% block breadcrumbs %}<a href="{{ path('release_show', {id: release.id}) }}">{{ release.title }}</a> › Mettre à jour les tickets{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h1>Mettre à jour les tickets</h1>
+        <p class="muted">Les nouveaux tickets sont ajoutés, les tickets connus sont mis à jour. Les textes, le classement et les tickets absents de la liste sont conservés.</p>
+    </div>
+</div>
+
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+<form method="post" action="#apercu" enctype="multipart/form-data">
+    <input type="hidden" name="_token" value="{{ csrf_token('list-update-' ~ release.id) }}">
+    <section class="card">
+        <h2>Tickets de la version {{ release.jiraVersionName }}</h2>
+        {% include 'ticket_list/_fields.html.twig' %}
+    </section>
+
+    {% if plan %}
+    <section class="card" id="apercu">
+        <h2>Changements proposés</h2>
+        {% include 'ticket_list/_warnings.html.twig' %}
+        <details class="plan" open>
+            <summary><strong>Tickets ajoutés</strong> <span class="badge badge-neutral">{{ plan.added|length }}</span></summary>
+            <ul class="ticket-mini">{% for i in plan.added %}<li><code>{{ i.key }}</code> <span class="badge badge-neutral">{{ i.issueType }}</span> {{ i.summary }} <span class="small muted">({{ i.status ?? 'statut inconnu' }})</span></li>{% endfor %}</ul>
+        </details>
+        <details class="plan" open>
+            <summary><strong>Tickets mis à jour</strong> <span class="badge badge-neutral">{{ plan.updated|length }}</span></summary>
+            <ul class="ticket-mini">{% for u in plan.updated %}<li><code>{{ u.ticket.jiraKey }}</code> {{ u.ticket.summary }} <span class="small muted">({{ u.changes|join(', ') }})</span></li>{% endfor %}</ul>
+        </details>
+        {% if plan.absent is not empty %}
+        <details class="plan">
+            <summary><strong>Absents de la liste, conservés</strong> <span class="badge badge-neutral">{{ plan.absent|length }}</span></summary>
+            <p class="small muted">Pour en retirer un, utilisez ✕ dans l'éditeur.</p>
+            <ul class="ticket-mini">{% for t in plan.absent %}<li><code>{{ t.jiraKey }}</code> {{ t.summary }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        <p class="small muted">{{ plan.unchanged }} ticket(s) inchangé(s).</p>
+    </section>
+    {% endif %}
+
+    <div class="form-actions sticky-actions">
+        {% if plan %}
+            <button type="submit" name="action" value="import" class="btn btn-primary">Appliquer les changements</button>
+            <button type="submit" name="action" value="preview" class="btn btn-secondary">Analyser à nouveau</button>
+        {% else %}
+            <button type="submit" name="action" value="preview" class="btn btn-primary">Analyser la liste</button>
+        {% endif %}
+        <a class="btn btn-ghost" href="{{ path('release_show', {id: release.id}) }}">Annuler</a>
+    </div>
+</form>
+{% endblock %}

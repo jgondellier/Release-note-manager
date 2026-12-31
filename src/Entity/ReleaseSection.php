@@ -83,7 +83,7 @@ class ReleaseSection
     #[Assert\Length(max: 255)]
     private ?string $communicationTitle = null;
 
-    /** Wording de communication (bénéfices utilisateurs). */
+    /** Texte de l'ancien format Communication (repli du texte fonctionnel). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $communicationContent = null;
 

@@ -74,7 +74,7 @@
         });
     }
 
-    /* ---------- Onglets de format de l'éditeur (IT / Fonctionnel / Communication) ---------- */
+    /* ---------- Onglets de format de l'éditeur (liste des tickets / fonctionnel) ---------- */
     function initFormatTabs() {
         const tabs = document.querySelector('[data-format-tabs]');
         if (!tabs) return;
@@ -270,7 +270,7 @@
             if (!doc || !doc.body) return;
             const done = (ok) => {
                 const old = btn.textContent;
-                btn.textContent = ok ? 'Copié ✔ — collez dans votre message' : 'Copie impossible : sélectionnez l’aperçu puis Ctrl+C';
+                btn.textContent = ok ? (btn.dataset.copyDone || 'Copié ✔ — collez dans votre message') : 'Copie impossible : sélectionnez l’aperçu puis Ctrl+C';
                 setTimeout(() => { btn.textContent = old; }, 3000);
             };
             try {

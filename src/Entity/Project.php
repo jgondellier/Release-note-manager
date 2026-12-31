@@ -53,7 +53,6 @@ class Project
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'jira_connection_id', nullable: true, onDelete: 'RESTRICT')]
-    #[Assert\NotNull(message: 'Sélectionnez une connexion Jira.')]
     private ?ExternalConnection $jiraConnection = null;
 
     #[ORM\Column(length: 50)]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\ReleaseNote\Dto;
 
+use App\Entity\JiraTicket;
 use App\Entity\Project;
 use App\Entity\Release;
 use App\Enum\PublicationFormat;
@@ -15,12 +16,10 @@ final class ReleaseNoteView
 {
     /**
      * @param list<SectionView>                       $sections
-     * @param list<SectionView>                       $pendingSections sections dont la livraison n'est pas confirmée (communication)
      * @param list<array{label: string, url: string}> $links
      * @param list<array{title: string, text: string}> $actions
-     * @param array<string, int>                      $typeStats
      * @param array<string, int>                      $categoryStats nombre de tickets par catégorie (feature, fix…), selon le type de chaque ticket
-     * @param list<string>                            $components
+     * @param array<string, list<array{ticket: JiraTicket, subject: string}>> $ticketsByCategory tickets de la liste, avec le titre de leur section
      * @param list<string>                            $warnings    avertissements éditoriaux (affichés dans l'éditeur uniquement)
      */
     public function __construct(
@@ -30,13 +29,10 @@ final class ReleaseNoteView
         public readonly string $title,
         public readonly ?string $intro,
         public readonly array $sections,
-        public readonly array $pendingSections,
         public readonly array $links,
         public readonly array $actions,
-        public readonly array $typeStats,
         public readonly array $categoryStats,
-        public readonly array $components,
-        public readonly int $ticketCount,
+        public readonly array $ticketsByCategory,
         public readonly ?string $jiraVersionUrl,
         public readonly array $warnings,
     ) {
@@ -51,5 +47,19 @@ final class ReleaseNoteView
         }
 
         return $groups;
+    }
+
+    public function listedTicketCount(): int
+    {
+        return array_sum(array_map('count', $this->ticketsByCategory));
+    }
+
+    /** @return list<SectionView> sections portant un texte propre à la liste des tickets */
+    public function technicalNotes(): array
+    {
+        return array_values(array_filter(
+            $this->sections,
+            static fn (SectionView $s) => null !== ($s->content ?? $s->section->getRisks() ?? $s->section->getValidation()),
+        ));
     }
 }

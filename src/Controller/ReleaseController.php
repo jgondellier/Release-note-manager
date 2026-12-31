@@ -312,7 +312,7 @@ final class ReleaseController extends AbstractAppController
     }
 
     /** Aperçu d'un format (rendu web fidèle + avertissements éditoriaux). */
-    #[Route('/{id}/preview/{format}', name: 'release_preview', requirements: ['id' => '\d+', 'format' => 'it|functional|communication'], methods: ['GET'])]
+    #[Route('/{id}/preview/{format}', name: 'release_preview', requirements: ['id' => '\d+', 'format' => 'it|functional'], methods: ['GET'])]
     public function preview(Release $release, string $format, ReleaseNoteRenderer $renderer): Response
     {
         $publicationFormat = PublicationFormat::from($format);
@@ -327,7 +327,7 @@ final class ReleaseController extends AbstractAppController
     }
 
     /** Source au format de stockage Confluence (ce qui sera réellement envoyé). */
-    #[Route('/{id}/preview/{format}/storage', name: 'release_preview_storage', requirements: ['id' => '\d+', 'format' => 'it|functional|communication'], methods: ['GET'])]
+    #[Route('/{id}/preview/{format}/storage', name: 'release_preview_storage', requirements: ['id' => '\d+', 'format' => 'it|functional'], methods: ['GET'])]
     public function previewStorage(Release $release, string $format, ReleaseNoteRenderer $renderer): Response
     {
         $publicationFormat = PublicationFormat::from($format);

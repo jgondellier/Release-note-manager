@@ -25,7 +25,7 @@
             <a href="{{ path('release_new') }}" class="nav-cta"><span aria-hidden="true">＋</span> Nouvelle release</a>
             <div class="nav-title">Administration</div>
             <a href="{{ path('project_index') }}" class="{{ route starts with 'project' ? 'active' }}"><span aria-hidden="true">▣</span> Projets</a>
-            <a href="{{ path('connection_index') }}" class="{{ route starts with 'connection' ? 'active' }}"><span aria-hidden="true">⇄</span> Connexions</a>
+            {% if atlassian_api %}<a href="{{ path('connection_index') }}" class="{{ route starts with 'connection' ? 'active' }}"><span aria-hidden="true">⇄</span> Connexions</a>{% endif %}
             <a href="{{ path('mapping_index') }}" class="{{ route starts with 'mapping' ? 'active' }}"><span aria-hidden="true">≡</span> Types de tickets</a>
             <a href="{{ path('label_mapping_index') }}" class="{{ route starts with 'label_mapping' ? 'active' }}"><span aria-hidden="true">#</span> Étiquettes</a>
             <a href="{{ path('local_update_index') }}" class="{{ route starts with 'local_update' ? 'active' }}"><span aria-hidden="true">⟳</span> Mises à jour</a>

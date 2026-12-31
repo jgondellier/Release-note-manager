@@ -12,7 +12,7 @@ use App\Tests\Support\JiraFixtures;
 
 final class ReleaseNoteRendererTest extends DatabaseTestCase
 {
-    public function testThreeFormatsAreRenderedWithTheirOwnWording(): void
+    public function testBothFormatsAreRenderedWithTheirOwnWording(): void
     {
         $project = $this->createProject();
         $issues = [
@@ -22,11 +22,11 @@ final class ReleaseNoteRendererTest extends DatabaseTestCase
         ];
         $this->fakeJiraCloud($issues);
         $release = $this->service(ReleaseImportService::class)->import($project, '10042');
-        $release->setItIntro('Intro IT')->setFunctionalIntro('Intro fonctionnelle')->setCommunicationIntro('Intro com & co');
+        $release->setItIntro('Intro IT')->setFunctionalIntro('Intro fonctionnelle');
         [$epic, $fixes] = $release->getSections()->toArray();
         $epic->setItContent('Index **SQL** ajouté')->setRisks('Charge base')->setFunctionalContent('Parcours simplifié')
-            ->setCommunicationContent('Trouvez vos dossiers plus vite')->setImpact('Écran réorganisé')->setActionRequired('Former les équipes');
-        $fixes->setFunctionalContent('Correction de dates')->setCommunicationTitle('Corrections diverses');
+            ->setImpact('Écran réorganisé')->setActionRequired('Former les équipes');
+        $fixes->setFunctionalContent('Correction de dates');
         $this->em->flush();
 
         /** @var ReleaseNoteRenderer $renderer */
@@ -44,13 +44,6 @@ final class ReleaseNoteRendererTest extends DatabaseTestCase
         self::assertStringNotContainsString('CCS-2', $functional, 'Le format fonctionnel masque les clés Jira');
         self::assertStringContainsString('Former les équipes', $functional);
 
-        $communication = $renderer->renderWeb($release, PublicationFormat::Communication);
-        self::assertStringContainsString('Trouvez vos dossiers plus vite', $communication);
-        self::assertStringNotContainsString('CCS-', $communication);
-        self::assertStringContainsString('Intro com &amp; co', $communication);
-        // CCS-4 non terminé : la section n'est pas présentée comme disponible.
-        self::assertStringContainsString('En cours de finalisation', $communication);
-
         foreach (PublicationFormat::releaseNoteFormats() as $format) {
             $storage = $renderer->renderStorage($release, $format);
             $renderer->assertWellFormed($storage);
@@ -59,7 +52,7 @@ final class ReleaseNoteRendererTest extends DatabaseTestCase
             self::assertStringNotContainsString('&lt;p&gt;', $storage, 'Contenu des encadrés non ré-échappé');
         }
         self::assertStringContainsString('ac:name="status"', $renderer->renderStorage($release, PublicationFormat::It));
-        self::assertSame('CCS 2.4.0 — Release note IT', $renderer->pageTitle($release, PublicationFormat::It));
+        self::assertSame('CCS 2.4.0 — Liste des tickets', $renderer->pageTitle($release, PublicationFormat::It));
     }
 
     public function testFunctionalSummaryCountsTicketsByTheirOwnTypeNotSections(): void
@@ -88,30 +81,60 @@ final class ReleaseNoteRendererTest extends DatabaseTestCase
         self::assertStringContainsString('<ac:parameter ac:name="title">3 corrections</ac:parameter>', $storage);
     }
 
-    public function testCommunicationUsesTheSharedDesignTokens(): void
+    public function testTicketListIsGroupedByTheCategoryOfEachTicket(): void
     {
         $project = $this->createProject();
-        $issues = [JiraFixtures::issue('CCS-2', 'Story', 'Filtrer'), JiraFixtures::issue('CCS-5', 'Bug', 'Date erronée')];
+        $epic = JiraFixtures::parent('CCS-1', 'Recherche');
+        $issues = [
+            JiraFixtures::issue('CCS-1', 'Epic', 'Recherche', [], '10042', true),
+            JiraFixtures::issue('CCS-2', 'Story', 'Filtrer', ['parent' => $epic]),
+            JiraFixtures::issue('CCS-4', 'Bug', 'Bug de la recherche', ['parent' => $epic]),
+            JiraFixtures::issue('CCS-5', 'Bug', 'Date erronée'),
+            JiraFixtures::issue('CCS-9', 'Epic', 'Epic sans ticket', [], '10042', true),
+        ];
         $this->fakeJiraCloud($issues);
         $release = $this->service(ReleaseImportService::class)->import($project, '10042');
-        foreach ($release->getSections() as $section) {
-            $section->setCommunicationContent('Texte ' . $section->getTitle())->setImpact('Gain de temps');
-        }
-        $this->em->flush();
+        $release->getSections()->first()->setDescription('Descriptif réservé au fonctionnel')->setValidation('Recette faite');
 
         $renderer = $this->service(ReleaseNoteRenderer::class);
-        $web = $renderer->renderWeb($release, PublicationFormat::Communication);
-        self::assertStringContainsString('--ds-primary: ' . \App\Service\ReleaseNote\Design\CommunicationTheme::BRAND['primary'], $web, 'Jetons posés sur la racine');
-        self::assertStringContainsString('class="ds-tag ds-tag-feature"', $web);
-        self::assertStringContainsString('Ce qui change pour vous', $web);
-        self::assertMatchesRegularExpression('#<span class="ds-kpi-value">1</span><span class="ds-kpi-label">nouveauté à découvrir#', $web);
+        $view = $renderer->buildView($release, PublicationFormat::It);
+        $keys = array_map(static fn (array $rows) => array_map(static fn (array $r) => $r['ticket']->getJiraKey(), $rows), $view->ticketsByCategory);
+        self::assertSame(['CCS-4', 'CCS-5'], $keys['fix'], 'Le bug de l\'Epic est listé avec les corrections');
+        self::assertContains('CCS-2', $keys['feature']);
+        self::assertNotContains('CCS-1', array_merge(...array_values($keys)), 'L\'Epic est déjà le sujet de ses tickets');
+        self::assertContains('CCS-9', array_merge(...array_values($keys)), 'Un Epic seul reste listé');
+        self::assertSame(4, $view->listedTicketCount());
 
-        $storage = $renderer->renderStorage($release, PublicationFormat::Communication);
-        $renderer->assertWellFormed($storage);
-        $feature = \App\Service\ReleaseNote\Design\CommunicationTheme::CATEGORIES['feature'];
-        self::assertStringContainsString('<ac:parameter ac:name="borderColor">' . $feature['accent'] . '</ac:parameter>', $storage, 'Même couleur de catégorie que le web');
-        self::assertStringContainsString('<ac:parameter ac:name="titleBGColor">' . \App\Service\ReleaseNote\Design\CommunicationTheme::BRAND['primaryStrong'] . '</ac:parameter>', $storage);
-        self::assertStringNotContainsString('class="', $storage);
+        foreach ([$renderer->renderWeb($release, PublicationFormat::It), $renderer->renderStorage($release, PublicationFormat::It), $renderer->renderEmail($release, PublicationFormat::It)] as $html) {
+            self::assertStringContainsString('Corrections (2)', $html);
+            self::assertStringContainsString('Recette faite', $html);
+            self::assertStringNotContainsString('Descriptif réservé', $html);
+        }
+    }
+
+    public function testFormerCommunicationTextsAreUsedUntilFunctionalOnesAreWritten(): void
+    {
+        $project = $this->createProject();
+        $issues = [JiraFixtures::issue('CCS-2', 'Story', 'Filtrer')];
+        $this->fakeJiraCloud($issues);
+        $release = $this->service(ReleaseImportService::class)->import($project, '10042');
+        $section = $release->getSections()->first();
+        $release->setCommunicationIntro('Ancienne intro');
+        $section->setCommunicationContent('Ancien texte')->setDescription('Descriptif');
+
+        $renderer = $this->service(ReleaseNoteRenderer::class);
+        $view = $renderer->buildView($release, PublicationFormat::Functional);
+        self::assertSame(['Ancienne intro', 'Ancien texte'], [$view->intro, $view->sections[0]->content]);
+
+        $release->setFunctionalIntro('Intro');
+        $section->setFunctionalContent('Texte');
+        $view = $renderer->buildView($release, PublicationFormat::Functional);
+        self::assertSame(['Intro', 'Texte'], [$view->intro, $view->sections[0]->content]);
+        self::assertFalse($view->sections[0]->listsTicketSummaries());
+
+        // Sans aucun texte, la section affiche les résumés de ses tickets plutôt qu'un titre seul.
+        $section->setFunctionalContent(null)->setCommunicationContent(null)->setDescription(null);
+        self::assertStringContainsString('<li>Filtrer</li>', $renderer->renderStorage($release, PublicationFormat::Functional));
     }
 
     public function testEmailVersionIsOutlookFriendlyAndNeverDoubleEscaped(): void
@@ -121,7 +144,7 @@ final class ReleaseNoteRendererTest extends DatabaseTestCase
         $this->fakeJiraCloud($issues);
         $release = $this->service(ReleaseImportService::class)->import($project, '10042');
         foreach ($release->getSections() as $section) {
-            $section->setFunctionalContent("**Gras** et CCS-2\n- point <script>")->setCommunicationContent('Texte com')->setImpact('Impact *métier*')
+            $section->setFunctionalContent("**Gras** et CCS-2\n- point <script>")->setImpact('Impact *métier*')
                 ->setActionRequired('Relancer le poste')->setRisks('Risque')->setValidation('Validé');
         }
         $this->em->flush();

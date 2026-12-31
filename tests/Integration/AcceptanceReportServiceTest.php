@@ -226,7 +226,7 @@ final class AcceptanceReportServiceTest extends DatabaseTestCase
         ], $created, 'Pas de page de regroupement : page d\'année des PV sous le parent dédié');
 
         $publication->publish($release, ['it:cloud']);
-        self::assertSame(['CCS — 2026', 'CCS 2.4.0 — Release notes', 'CCS 2.4.0 — Release note IT'], array_column(\array_slice($created, 2), 'title'), 'Les release notes gardent leur page d\'année et de regroupement');
+        self::assertSame(['CCS — 2026', 'CCS 2.4.0 — Release notes', 'CCS 2.4.0 — Liste des tickets'], array_column(\array_slice($created, 2), 'title'), 'Les release notes gardent leur page d\'année et de regroupement');
     }
 
     public function testOctaneCoverageIsReadThroughTheJiraPlugin(): void

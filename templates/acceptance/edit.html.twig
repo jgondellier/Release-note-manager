@@ -16,9 +16,10 @@
         </p>
     </div>
     <div class="actions">
-        {% if editable %}{{ ui.post_button(path('acceptance_refresh', {id: release.id}), 'acceptance-refresh-' ~ release.id, '⟳ Actualiser depuis Jira', 'secondary') }}{% endif %}
+        {% if editable %}{{ ui.post_button(path('acceptance_refresh', {id: release.id}), 'acceptance-refresh-' ~ release.id, atlassian_api and not release.fromList ? '⟳ Actualiser depuis Jira' : '⟳ Reprendre les tickets', 'secondary') }}{% endif %}
         <a class="btn btn-secondary" href="{{ path('acceptance_preview', {id: release.id}) }}">Prévisualiser</a>
-        {% if editable %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
+        <a class="btn btn-{{ atlassian_api ? 'secondary' : 'primary' }}" href="{{ path('release_confluence', {id: release.id, format: 'acceptance'}) }}">Copier pour Confluence</a>
+        {% if atlassian_api %}{% if editable %}<a class="btn btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}{% endif %}
         <details class="dropdown">
             <summary class="btn btn-ghost" aria-label="Autres actions">⋯</summary>
             <div class="dropdown-menu">
@@ -47,7 +48,7 @@
     {% if report.jiraSyncedAt and scope_without_tests is not empty %}
         <details class="callout callout-warning">
             <summary><strong>{{ scope_without_tests|length }} fiche(s) du périmètre sans commentaire « {{ report.testCommentPrefix }} »</strong></summary>
-            <ul class="small">{% for i in scope_without_tests %}<li><a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.key }}</a> {{ i.summary }}</li>{% endfor %}</ul>
+            <ul class="small">{% for i in scope_without_tests %}<li>{% if i.url %}<a href="{{ i.url }}" target="_blank" rel="noopener noreferrer">{{ i.key }}</a>{% else %}{{ i.key }}{% endif %} {{ i.summary }}</li>{% endfor %}</ul>
         </details>
     {% endif %}
 </section>

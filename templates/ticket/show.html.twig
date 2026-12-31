@@ -11,7 +11,7 @@
         <p>{{ ui.badge(ticket.issueType) }} {{ ui.badge(ticket.status ?? '?', ticket.done ? 'success' : 'neutral') }} {% if ticket.syncState.value != 'active' %}{{ ui.badge(ticket.syncState.label, 'danger') }}{% endif %} {% if ticket.excluded %}{{ ui.badge('Retiré de la release', 'muted') }}{% endif %}</p>
     </div>
     <div class="actions">
-        <a class="btn btn-secondary" href="{{ ticket.jiraUrl }}" target="_blank" rel="noopener noreferrer">Ouvrir dans Jira ↗</a>
+        {% if ticket.jiraUrl %}<a class="btn btn-secondary" href="{{ ticket.jiraUrl }}" target="_blank" rel="noopener noreferrer">Ouvrir dans Jira ↗</a>{% endif %}
         <a class="btn btn-ghost" href="{{ path('release_show', {id: release.id}) }}">← Retour</a>
     </div>
 </div>

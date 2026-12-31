@@ -20,7 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Table « release_note » : RELEASE est un mot réservé MySQL.
  *
  * Règle métier : une seule release note par couple (projet, version Jira).
- * Les trois formats (IT, Fonctionnel, Communication) sont des variantes de cette source.
+ * Les deux formats (liste des tickets, fonctionnel) sont des variantes de cette source.
  */
 #[ORM\Entity(repositoryClass: ReleaseRepository::class)]
 #[ORM\Table(name: 'release_note')]
@@ -30,6 +30,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Release
 {
     use TimestampableTrait;
+
+    private const LIST_VERSION_PREFIX = 'liste-';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -74,12 +76,12 @@ class Release
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $functionalIntro = null;
 
-    /** Titre accrocheur du format Communication (à défaut : titre éditorial). */
+    /** Titre de l'ancien format Communication (conservé, plus utilisé). */
     #[ORM\Column(length: 255, nullable: true)]
     #[Assert\Length(max: 255)]
     private ?string $communicationTitle = null;
 
-    /** Introduction courte du format Communication. */
+    /** Introduction de l'ancien format Communication (repli de l'introduction fonctionnelle). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $communicationIntro = null;
 
@@ -366,6 +368,21 @@ class Release
     public function getLastSyncError(): ?string
     {
         return $this->lastSyncError;
+    }
+
+    /**
+     * Identifiant de version d'une release créée sans Jira (liste de tickets) : stable pour un même nom,
+     * et jamais confondu avec un identifiant Jira, qui est numérique.
+     */
+    public static function listVersionId(string $versionName): string
+    {
+        return self::LIST_VERSION_PREFIX . sha1(mb_strtolower(trim($versionName)));
+    }
+
+    /** Release créée à partir d'une liste de tickets, sans version Jira connue. */
+    public function isFromList(): bool
+    {
+        return str_starts_with($this->jiraVersionId, self::LIST_VERSION_PREFIX);
     }
 
     /** @param array<string, mixed> $report */

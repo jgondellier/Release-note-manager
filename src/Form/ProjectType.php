@@ -10,6 +10,7 @@ use App\Enum\ConnectionProvider;
 use App\Enum\DeploymentType;
 use App\Repository\ExternalConnectionRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -19,6 +20,12 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 final class ProjectType extends AbstractType
 {
+    public function __construct(
+        #[Autowire(param: 'app.atlassian_api')]
+        private readonly bool $atlassianApi,
+    ) {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $connectionLabel = static fn (ExternalConnection $c) => $c->getName() . ($c->isActive() ? '' : ' (inactive)');
@@ -35,14 +42,22 @@ final class ProjectType extends AbstractType
             ->add('jiraConnection', EntityType::class, [
                 'class' => ExternalConnection::class,
                 'label' => 'Connexion Jira',
-                'placeholder' => '— Choisir —',
+                'required' => false,
+                'placeholder' => '— Aucune —',
                 'choice_label' => $connectionLabel,
                 'query_builder' => static fn (ExternalConnectionRepository $r) => $r->createChoiceQueryBuilder(ConnectionProvider::Jira),
             ])
             ->add('jiraProjectKey', TextType::class, [
                 'label' => 'Clé du projet Jira',
                 'attr' => ['placeholder' => 'CCS', 'maxlength' => 50, 'style' => 'text-transform:uppercase'],
-            ])
+            ]);
+
+        // Réglages propres aux API : masqués (et conservés en base) quand elles sont désactivées.
+        if (!$this->atlassianApi) {
+            return;
+        }
+
+        $builder
             ->add('octaneCoverageEnabled', CheckboxType::class, [
                 'label' => 'Reprendre la couverture de tests Octane dans les PV de recette',
                 'required' => false,

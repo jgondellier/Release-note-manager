@@ -9,7 +9,7 @@
         {% for t in tickets %}
             <tr class="{{ t.syncState.value != 'active' ? 'is-flagged' }}">
                 <td class="nowrap">
-                    <a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Jira"><code>{{ t.jiraKey }}</code></a>
+                    {% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer" title="Ouvrir dans Jira"><code>{{ t.jiraKey }}</code></a>{% else %}<code>{{ t.jiraKey }}</code>{% endif %}
                     <a href="{{ path('ticket_show', {id: t.id}) }}" class="small" title="Données Jira source">ⓘ</a>
                 </td>
                 <td><span class="badge badge-neutral">{{ t.issueType }}</span></td>

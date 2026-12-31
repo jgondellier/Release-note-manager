@@ -6,6 +6,6 @@
     </div>
     <div class="row-side">
         {{ ui.release_status(release.status) }}
-        {% if publish_link ?? false %}<a class="btn btn-sm btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier</a>{% endif %}
+        {% if publish_link ?? false %}<a class="btn btn-sm btn-primary" href="{{ path(atlassian_api ? 'publication_select' : 'release_confluence', {id: release.id}) }}">{{ atlassian_api ? 'Publier' : 'Copier' }}</a>{% endif %}
     </div>
 </div>

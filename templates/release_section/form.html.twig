@@ -29,9 +29,8 @@
 
         <section class="card">
             <div class="tabs" role="tablist" data-tabs>
-                <button type="button" class="tab active" data-tab="w-it">IT interne</button>
+                <button type="button" class="tab active" data-tab="w-it">Liste des tickets</button>
                 <button type="button" class="tab" data-tab="w-functional">Fonctionnel</button>
-                <button type="button" class="tab" data-tab="w-communication">Communication</button>
             </div>
             <div data-tab-panel="w-it">
                 {{ form_row(form.visibleIt) }}
@@ -43,12 +42,10 @@
                 {{ form_row(form.functionalTitle) }}
                 {{ form_row(form.functionalContent) }}
                 {{ form_row(form.functionalShowTickets) }}
-            </div>
-            <div data-tab-panel="w-communication" hidden>
-                {{ form_row(form.visibleCommunication) }}
-                {{ form_row(form.communicationTitle) }}
-                {{ form_row(form.communicationContent) }}
                 {{ form_row(form.deliveryConfirmed) }}
+                {% if section.communicationContent %}
+                    <details><summary class="small">Ancien texte de communication{{ section.functionalContent ? '' : ' (utilisé tant que le wording fonctionnel est vide)' }}</summary><div class="rn-text">{{ section.communicationContent|rn_text }}</div></details>
+                {% endif %}
             </div>
         </section>
     </div>

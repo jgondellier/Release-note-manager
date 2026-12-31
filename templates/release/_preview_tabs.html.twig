@@ -9,6 +9,7 @@
         <a class="btn btn-sm btn-ghost{{ storage ?? false ? ' active' }}" href="{{ path('release_preview_storage', {id: release.id, format: format.value}) }}">Source Confluence</a>
         <a class="btn btn-sm btn-ghost" href="{{ path('release_email', {id: release.id, format: format.value}) }}">✉ E-mail</a>
         <a class="btn btn-sm btn-secondary" href="{{ path('release_show', {id: release.id}) }}">← Éditeur</a>
-        {% if not release.archived %}<a class="btn btn-sm btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
+        <a class="btn btn-sm btn-{{ atlassian_api ? 'ghost' : 'primary' }}" href="{{ path('release_confluence', {id: release.id, format: format.value}) }}">Copier pour Confluence</a>
+        {% if atlassian_api and not release.archived %}<a class="btn btn-sm btn-primary" href="{{ path('publication_select', {id: release.id}) }}">Publier…</a>{% endif %}
     </div>
 </div>

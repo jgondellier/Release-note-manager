@@ -11,7 +11,7 @@ use App\Service\ReleaseNote\Dto\ReleaseNoteView;
 use Twig\Environment;
 
 /**
- * Rendu des trois formats :
+ * Rendu des formats :
  * - HTML web (aperçu, styles riches) : templates/render/web/<format>.html.twig ;
  * - format de stockage Confluence (XHTML + macros ac:*, compatible Cloud et Server/DC) :
  *   templates/render/confluence/<format>.xml.twig. Aucun CSS n'y est utilisé : la mise
@@ -23,6 +23,7 @@ class ReleaseNoteRenderer
         private readonly Environment $twig,
         private readonly ReleaseNoteViewBuilder $viewBuilder,
         private readonly TextFormatter $formatter,
+        private readonly ConfluencePasteConverter $pasteConverter,
     ) {
     }
 
@@ -80,9 +81,16 @@ class ReleaseNoteRenderer
         ]));
     }
 
-    public function renderStorage(Release $release, PublicationFormat $format): string
+    /** Version à coller à la main dans l'éditeur Confluence (HTML simple, sans macro). */
+    public function renderPaste(Release $release, PublicationFormat $format): string
     {
-        $xml = $this->formatter->withTicketLinks($release, fn () => $this->twig->render(sprintf('render/confluence/%s.xml.twig', $format->value), $this->context($release, $format)));
+        return $this->pasteConverter->convert($this->renderStorage($release, $format, true));
+    }
+
+    /** @param bool $paste contenu destiné à un collage : pas de mention de republication automatique */
+    public function renderStorage(Release $release, PublicationFormat $format, bool $paste = false): string
+    {
+        $xml = $this->formatter->withTicketLinks($release, fn () => $this->twig->render(sprintf('render/confluence/%s.xml.twig', $format->value), ['paste' => $paste] + $this->context($release, $format)));
         // Compactage : supprime l'indentation des templates (retours à la ligne entre balises) en
         // conservant les espaces significatifs entre éléments en ligne (badges, coche + libellé…).
         $xml = (string) preg_replace('/>[ \t]*\R\s*</u', '><', trim($xml));

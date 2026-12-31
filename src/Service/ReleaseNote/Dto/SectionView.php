@@ -27,4 +27,16 @@ final class SectionView
         public readonly array $links,
     ) {
     }
+
+    /** @return list<JiraTicket> tickets résumés dans le format fonctionnel : l'Epic, déjà titre de la section, est omis */
+    public function summarizedTickets(): array
+    {
+        return array_values(array_filter($this->tickets, static fn (JiraTicket $t) => $t->getEpicKey() !== $t->getJiraKey()));
+    }
+
+    /** Résumés demandés, ou seul contenu possible d'une section sans texte. */
+    public function listsTicketSummaries(): bool
+    {
+        return ($this->section->isFunctionalShowTickets() || null === $this->content) && [] !== $this->summarizedTickets();
+    }
 }

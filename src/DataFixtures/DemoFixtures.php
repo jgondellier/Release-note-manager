@@ -92,8 +92,6 @@ final class DemoFixtures extends Fixture
             ->setTitle('[DÉMO] CCS — version 2.4.0')->setStatus(ReleaseStatus::InPreparation)
             ->setItIntro("Version de maintenance évolutive.\n\nDéploiement prévu en heures ouvrées, sans interruption de service.")
             ->setFunctionalIntro('Cette version simplifie la gestion des dossiers et corrige plusieurs anomalies signalées par le support.')
-            ->setCommunicationTitle('Nouveautés CCS 2.4')
-            ->setCommunicationIntro('Gagnez du temps au quotidien grâce à la recherche avancée des dossiers.')
             ->setUsefulLinks('Guide utilisateur | https://example.invalid/guide');
 
         $epic = (new ReleaseSection())
@@ -102,7 +100,6 @@ final class DemoFixtures extends Fixture
             ->setDescription('Nouvel écran de recherche multicritère.')
             ->setItContent("- Nouvel index de recherche sur la table `dossier`\n- API `GET /api/dossiers/search` paginée")
             ->setFunctionalContent("Les gestionnaires peuvent rechercher un dossier par **client**, **statut** et **période**.\n\n- Filtres combinables\n- Export CSV des résultats")
-            ->setCommunicationContent('Retrouvez n\'importe quel dossier en quelques secondes grâce aux nouveaux filtres.')
             ->setImpact('Écran « Dossiers » réorganisé.')
             ->setAudience('Gestionnaires, superviseurs');
         $fixes = (new ReleaseSection())

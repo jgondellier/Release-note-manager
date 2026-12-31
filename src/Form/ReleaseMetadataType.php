@@ -36,10 +36,8 @@ final class ReleaseMetadataType extends AbstractType
             ]);
         }
         $builder
-            ->add('itIntro', TextareaType::class, ['label' => 'Introduction IT (périmètre technique)', 'required' => false, 'help' => $help, 'attr' => ['rows' => 4]])
+            ->add('itIntro', TextareaType::class, ['label' => 'Introduction de la liste des tickets', 'required' => false, 'help' => $help, 'attr' => ['rows' => 4]])
             ->add('functionalIntro', TextareaType::class, ['label' => 'Présentation fonctionnelle de la version', 'required' => false, 'help' => $help, 'attr' => ['rows' => 4]])
-            ->add('communicationTitle', TextType::class, ['label' => 'Titre de communication', 'required' => false, 'help' => 'À défaut, le titre éditorial est utilisé.'])
-            ->add('communicationIntro', TextareaType::class, ['label' => 'Introduction de communication (courte)', 'required' => false, 'help' => $help, 'attr' => ['rows' => 3]])
             ->add('usefulLinks', TextareaType::class, [
                 'label' => 'Liens utiles (tous formats)',
                 'required' => false,

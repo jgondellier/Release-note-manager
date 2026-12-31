@@ -74,7 +74,6 @@ final class ReleaseEditorTest extends WebTestCaseBase
         $this->client->submit($crawler->selectButton('Enregistrer')->form([
             'release_section[title]' => 'Recherche multicritère',
             'release_section[functionalContent]' => "Les gestionnaires filtrent **par statut**.\n- export CSV",
-            'release_section[communicationContent]' => 'Gagnez du temps !',
         ]));
         self::assertResponseRedirects();
 
@@ -89,7 +88,7 @@ final class ReleaseEditorTest extends WebTestCaseBase
         $crawler = $this->client->request('GET', '/releases/' . $release->getId() . '/sections/new');
         $this->client->submit($crawler->selectButton('Enregistrer')->form([
             'release_section[title]' => 'Message de l\'équipe',
-            'release_section[communicationContent]' => 'Merci pour vos retours.',
+            'release_section[functionalContent]' => 'Merci pour vos retours.',
             'release_section[deliveryConfirmed]' => true,
         ]));
         self::assertResponseRedirects();
@@ -104,14 +103,11 @@ final class ReleaseEditorTest extends WebTestCaseBase
         self::assertSame(['Recherche multicritère', 'Message de l\'équipe'], array_map(static fn ($s) => $s->getTitle(), $release->getSections()->toArray()));
         self::assertSame('Recherche multicritère', $release->findTicketByKey('CCS-4')->getSection()?->getTitle());
 
-        // Aperçus des trois formats et source Confluence.
+        // Aperçus des deux formats et source Confluence.
         $this->client->request('GET', '/releases/' . $release->getId() . '/preview/functional');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.preview-frame', 'par statut');
-        $this->client->request('GET', '/releases/' . $release->getId() . '/preview/communication');
-        self::assertSelectorTextContains('.ds-grid', 'Merci pour vos retours');
-        // CCS-4 (terminé) + CCS-1/CCS-2 terminés : section d'Epic livrée, présentée comme nouveauté.
-        self::assertSelectorTextContains('.ds-grid', 'Gagnez du temps');
+        self::assertSelectorTextContains('.preview-frame', 'Merci pour vos retours');
         $this->client->request('GET', '/releases/' . $release->getId() . '/preview/it/storage');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#storage-source', 'ac:structured-macro');
@@ -206,7 +202,7 @@ final class ReleaseEditorTest extends WebTestCaseBase
         $project = $this->project();
         $release = static::getContainer()->get(\App\Service\ReleaseNote\ReleaseImportService::class)->import($project, '10042');
 
-        $crawler = $this->client->request('GET', '/releases/' . $release->getId() . '/email/communication?to=equipe@acme.fr;faux&cc=chef@acme.fr');
+        $crawler = $this->client->request('GET', '/releases/' . $release->getId() . '/email/functional?to=equipe@acme.fr;faux&cc=chef@acme.fr');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.alert-warning', 'faux');
         self::assertCount(1, $crawler->filter('[data-copy-email="#email-frame"]'));
@@ -218,7 +214,7 @@ final class ReleaseEditorTest extends WebTestCaseBase
         self::assertResponseIsSuccessful();
         $response = $this->client->getResponse();
         self::assertSame('message/rfc822', $response->headers->get('Content-Type'));
-        self::assertSame('attachment; filename="CCS 2.4.0 - Nouveautes.eml"', $response->headers->get('Content-Disposition'));
+        self::assertSame('attachment; filename="CCS 2.4.0 - Release note fonctionnelle.eml"', $response->headers->get('Content-Disposition'));
         self::assertStringStartsWith("X-Unsent: 1\r\nTo: equipe@acme.fr\r\nCc: chef@acme.fr\r\n", (string) $response->getContent());
     }
 }
