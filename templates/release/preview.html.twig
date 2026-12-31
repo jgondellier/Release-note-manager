@@ -21,6 +21,13 @@
 
 <p class="page-title-copy"><span class="muted">Titre de la page :</span> <strong id="page-title">{{ page_title }}</strong> <button type="button" class="btn btn-sm btn-ghost" data-copy="#page-title">Copier le titre</button></p>
 
+{% if can_group_by_component %}
+<nav class="tabs view-switch" aria-label="Présentation des tickets">
+    <a class="tab{{ not by_component ? ' active' }}"{{ not by_component ? ' aria-current="page"' }} href="{{ path('release_preview', {id: release.id, format: format.value}) }}">Par catégorie</a>
+    <a class="tab{{ by_component ? ' active' }}"{{ by_component ? ' aria-current="page"' }} href="{{ path('release_preview', {id: release.id, format: format.value, par: 'composant'}) }}">Par composant et liste complète</a>
+</nav>
+{% endif %}
+
 <div class="preview-frame">
     {{ html|raw }}
 </div>
@@ -29,5 +36,5 @@
 {% endblock %}
 
 {% block stylesheets %}
-<style>.paste-frame { position: absolute; left: -10000px; top: 0; width: 960px; height: 600px; border: 0; } .page-title-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }</style>
+<style>.paste-frame { position: absolute; left: -10000px; top: 0; width: 960px; height: 600px; border: 0; } .page-title-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .view-switch { width: fit-content; margin-bottom: 1rem; }</style>
 {% endblock %}

@@ -21,6 +21,8 @@ final class ReleaseNoteView
      * @param array<string, int>                      $categoryStats nombre de tickets par catégorie (feature, fix…), selon le type de chaque ticket
      * @param array<string, list<array{ticket: JiraTicket, subject: string}>> $ticketsByCategory tickets de la liste, avec le titre de leur section
      * @param array<string, list<array{ticket: JiraTicket, subject: string}>> $ticketsByGroup    idem pour les sections ayant une catégorie principale, par titre de celle-ci
+     * @param list<array{title: ?string, rows: list<array{ticket: JiraTicket, subject: string}>}> $componentGroups tickets filtrés par composant (un ticket est repris sous chacun des siens) ; title null : sans composant
+     * @param list<array{ticket: JiraTicket, subject: string, components: list<string>}>         $allTickets      tous les tickets de la liste, par clé, avec les titres de leurs composants
      * @param list<string>                            $warnings    avertissements éditoriaux (affichés dans l'éditeur uniquement)
      */
     public function __construct(
@@ -37,6 +39,8 @@ final class ReleaseNoteView
         public readonly array $ticketsByGroup,
         public readonly ?string $jiraVersionUrl,
         public readonly array $warnings,
+        public readonly array $componentGroups = [],
+        public readonly array $allTickets = [],
     ) {
     }
 

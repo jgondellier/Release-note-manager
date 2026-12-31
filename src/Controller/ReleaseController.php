@@ -313,18 +313,24 @@ final class ReleaseController extends AbstractAppController
 
     /** Aperçu d'un format (rendu web fidèle + avertissements éditoriaux). */
     #[Route('/{id}/preview/{format}', name: 'release_preview', requirements: ['id' => '\d+', 'format' => 'it|functional'], methods: ['GET'])]
-    public function preview(Release $release, string $format, ReleaseNoteRenderer $renderer): Response
+    public function preview(Request $request, Release $release, string $format, ReleaseNoteRenderer $renderer): Response
     {
         $publicationFormat = PublicationFormat::from($format);
+        $view = $renderer->buildView($release, $publicationFormat);
+        // Sans composant dans la liste, seul l'affichage par catégorie a un sens.
+        $canGroupByComponent = PublicationFormat::It === $publicationFormat && [] !== $view->componentGroups;
+        $byComponent = $canGroupByComponent && 'composant' === $request->query->get('par');
 
         return $this->render('release/preview.html.twig', [
             'release' => $release,
             'format' => $publicationFormat,
             'formats' => PublicationFormat::releaseNoteFormats(),
-            'view' => $renderer->buildView($release, $publicationFormat),
-            'html' => $renderer->renderWeb($release, $publicationFormat),
+            'view' => $view,
+            'can_group_by_component' => $canGroupByComponent,
+            'by_component' => $byComponent,
+            'html' => $renderer->renderWeb($release, $publicationFormat, $byComponent),
             'page_title' => $renderer->pageTitle($release, $publicationFormat),
-            'paste' => $renderer->renderPaste($release, $publicationFormat),
+            'paste' => $renderer->renderPaste($release, $publicationFormat, $byComponent),
         ]);
     }
 

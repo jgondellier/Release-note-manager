@@ -10,6 +10,7 @@ use App\Entity\ReleaseSection;
 use App\Enum\PublicationFormat;
 use App\Enum\SectionCategory;
 use App\Enum\TicketSyncState;
+use App\Service\ReleaseNote\Dto\LabelRuleSet;
 use App\Service\ReleaseNote\Dto\ReleaseNoteView;
 use App\Service\ReleaseNote\Dto\SectionView;
 
@@ -116,6 +117,8 @@ final class ReleaseNoteViewBuilder
         if ([] === $views) {
             $warnings[] = 'Aucune section visible dans ce format.';
         }
+        [$componentGroups, $allTickets] = $this->byComponent([...array_values($ticketsByGroup), ...array_values($ticketsByCategory)], $rules->components());
+
         return new ReleaseNoteView(
             format: $format,
             release: $release,
@@ -130,7 +133,51 @@ final class ReleaseNoteViewBuilder
             ticketsByGroup: $ticketsByGroup,
             jiraVersionUrl: $this->jiraVersionUrl($release),
             warnings: array_values(array_unique($warnings)),
+            componentGroups: $componentGroups,
+            allTickets: $allTickets,
         );
+    }
+
+    /**
+     * Mêmes tickets que la liste, filtrés par composant : composants traduits d'abord (selon leur priorité), puis les
+     * autres par nom, et les tickets sans composant à la fin.
+     *
+     * @param list<list<array{ticket: JiraTicket, subject: string}>> $lists
+     *
+     * @return array{0: list<array{title: ?string, rows: list<array{ticket: JiraTicket, subject: string}>}>, 1: list<array{ticket: JiraTicket, subject: string, components: list<string>}>}
+     */
+    private function byComponent(array $lists, LabelRuleSet $table): array
+    {
+        $all = array_merge(...$lists);
+        usort($all, static fn (array $a, array $b) => strnatcasecmp($a['ticket']->getJiraKey(), $b['ticket']->getJiraKey()));
+
+        $positions = $groups = $without = [];
+        foreach ($all as $i => $row) {
+            $components = $table->candidates($row['ticket']->getComponents());
+            // Deux composants traduits par le même titre ne font qu'un filtre.
+            $all[$i]['components'] = array_values(array_unique(array_column($components, 'title')));
+            foreach ($components as $component) {
+                $title = $component['title'];
+                $positions[$title] = min($positions[$title] ?? PHP_INT_MAX, $component['position']);
+            }
+            foreach ($all[$i]['components'] as $title) {
+                $groups[$title][] = $row;
+            }
+            if ([] === $components) {
+                $without[] = $row;
+            }
+        }
+        uksort($groups, static fn (string|int $a, string|int $b) => $positions[$a] <=> $positions[$b] ?: strnatcasecmp((string) $a, (string) $b));
+
+        $result = [];
+        foreach ($groups as $title => $rows) {
+            $result[] = ['title' => (string) $title, 'rows' => $rows];
+        }
+        if ([] !== $without && [] !== $result) {
+            $result[] = ['title' => null, 'rows' => $without];
+        }
+
+        return [$result, $all];
     }
 
     /** @return array{0: ?string, 1: bool} [contenu, repli utilisé] */

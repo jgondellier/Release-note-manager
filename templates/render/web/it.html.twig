@@ -1,5 +1,6 @@
 {% import 'render/web/_macros.html.twig' as m %}
-{# Liste des tickets par catégorie (même contenu que templates/render/confluence/it.xml.twig). #}
+{# Liste des tickets par catégorie (même contenu que templates/render/confluence/it.xml.twig) ou, si by_component,
+   un tableau par composant suivi de tous les tickets. #}
 {% set titles = {feature: 'Évolutions', fix: 'Corrections', other: 'Autres changements', technical: 'Changements techniques'} %}
 <article class="rn-doc rn-format-it">
     <header class="rn-hero">
@@ -15,33 +16,12 @@
 
     {% if doc.intro %}<section class="rn-intro">{{ doc.intro|rn_text }}</section>{% endif %}
 
-    {% for g in doc.ticketGroups %}{% set title = g.title ?? titles[g.category] %}
-    {% set rows = g.rows %}
-    {% set with_subject = rows|filter(r => r.subject)|length > 0 %}
-    {% set with_priority = rows|filter(r => r.ticket.priority)|length > 0 %}
-    {% set with_components = g.title is null and rows|filter(r => r.ticket.components)|length > 0 %}
-    <section class="rn-section">
-        <div class="rn-section-head"><h2>{{ title }} ({{ rows|length }})</h2></div>
-        <div class="rn-table-wrap">
-            <table class="rn-table">
-                <thead><tr><th>Clé</th><th>Type</th><th>Résumé</th>{% if with_subject %}<th>Sujet</th>{% endif %}<th>Statut</th>{% if with_priority %}<th>Priorité</th>{% endif %}{% if with_components %}<th>Composants</th>{% endif %}</tr></thead>
-                <tbody>
-                {% for r in rows %}{% set t = r.ticket %}
-                    <tr>
-                        <td class="rn-nowrap">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
-                        <td>{{ t.issueType }}</td>
-                        <td>{{ t.summary }}</td>
-                        {% if with_subject %}<td>{{ r.subject }}</td>{% endif %}
-                        <td><span class="rn-status{{ t.done ? ' is-done' }}">{{ t.status ?? '?' }}</span></td>
-                        {% if with_priority %}<td>{{ t.priority }}</td>{% endif %}
-                        {% if with_components %}<td>{{ t.components|join(', ') }}</td>{% endif %}
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endfor %}
+    {% if by_component ?? false %}
+        {% for g in doc.componentGroups %}{{ _self.tickets(g.title ?? 'Sans composant', g.rows) }}{% endfor %}
+        {{ _self.tickets('Tous les tickets', doc.allTickets, 'names') }}
+    {% else %}
+        {% for g in doc.ticketGroups %}{{ _self.tickets(g.title ?? titles[g.category], g.rows, g.title is null ? 'jira') }}{% endfor %}
+    {% endif %}
     {% if doc.listedTicketCount == 0 %}<p class="rn-empty">Aucun ticket n'est visible dans ce format.</p>{% endif %}
 
     {% if doc.technicalNotes is not empty %}
@@ -68,3 +48,31 @@
     {{ m.links(doc.links) }}
     {{ m.footer(doc) }}
 </article>
+
+{# components : 'jira' (noms Jira), 'names' (noms traduits, fournis avec chaque ligne) ou vide (pas de colonne). #}
+{% macro tickets(title, rows, components = null) %}
+    {% set with_subject = rows|filter(r => r.subject)|length > 0 %}
+    {% set with_priority = rows|filter(r => r.ticket.priority)|length > 0 %}
+    {% set with_components = components and rows|filter(r => r.ticket.components)|length > 0 %}
+    <section class="rn-section">
+        <div class="rn-section-head"><h2>{{ title }} ({{ rows|length }})</h2></div>
+        <div class="rn-table-wrap">
+            <table class="rn-table">
+                <thead><tr><th>Clé</th><th>Type</th><th>Résumé</th>{% if with_subject %}<th>Sujet</th>{% endif %}<th>Statut</th>{% if with_priority %}<th>Priorité</th>{% endif %}{% if with_components %}<th>Composants</th>{% endif %}</tr></thead>
+                <tbody>
+                {% for r in rows %}{% set t = r.ticket %}
+                    <tr>
+                        <td class="rn-nowrap">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
+                        <td>{{ t.issueType }}</td>
+                        <td>{{ t.summary }}</td>
+                        {% if with_subject %}<td>{{ r.subject }}</td>{% endif %}
+                        <td><span class="rn-status{{ t.done ? ' is-done' }}">{{ t.status ?? '?' }}</span></td>
+                        {% if with_priority %}<td>{{ t.priority }}</td>{% endif %}
+                        {% if with_components %}<td>{{ (components == 'names' ? r.components : t.components)|join(', ') }}</td>{% endif %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endmacro %}

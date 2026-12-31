@@ -173,6 +173,11 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         $this->client->request('GET', '/releases/' . $id);
         self::assertSelectorTextContains('.section-list', 'Composant front web › paiement');
         self::assertSelectorTextContains('.section-list select', 'Espace client › paiement');
+        $crawler = $this->client->request('GET', '/releases/' . $id . '/preview/it?par=composant');
+        self::assertSelectorTextContains('.view-switch .active', 'Par composant');
+        $titles = $crawler->filter('.preview-frame h2')->each(static fn ($h) => $h->text());
+        self::assertSame(['Espace client (2)', 'Sans composant (1)', 'Tous les tickets (3)'], $titles);
+        self::assertStringContainsString('Tous les tickets (3)', (string) $crawler->filter('#paste-frame')->attr('srcdoc'));
         foreach (['functional' => ['<h2>Espace client</h2>', '<h3>paiement</h3>', '<h2>Corrections</h2>'], 'it' => ['<h2>Espace client (2)</h2>', '<h2>Corrections (1)</h2>']] as $format => $expected) {
             $crawler = $this->client->request('GET', '/releases/' . $id . '/preview/' . $format);
             $html = (string) preg_replace('/ style="[^"]*"/', '', (string) $crawler->filter('#paste-frame')->attr('srcdoc'));

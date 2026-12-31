@@ -103,6 +103,15 @@ bouton de l'éditeur ouvre cet aperçu. Confluence n'accepte pas les blocs web :
 sont copiés sous forme de tableaux à fond coloré, sans coins arrondis ni ombres. Selon la version de l'éditeur, Confluence
 peut retirer certaines couleurs. Le sommaire est à ajouter avec la macro *Sommaire*.
 
+La **Liste des tickets** a deux présentations, si des tickets ont un composant ; le bouton copie celle qui est affichée :
+
+- **Par catégorie** : le classement de la release.
+- **Par composant et liste complète** : un tableau par composant (noms de *Étiquettes et composants*), puis les tickets sans
+  composant, puis **Tous les tickets**, avec une colonne *Composants*. Un ticket à plusieurs composants est repris dans le
+  tableau de chacun, et une seule fois dans la liste complète. Fonctionne aussi pour les releases existantes.
+
+Ces tableaux sont fixes : Confluence n'a pas de filtre interactif sur un tableau collé (sauf application complémentaire).
+
 Le **PV** garde son écran de copie (titre, contenu, aperçu), dont la mise en page vient des mêmes templates que la
 publication automatique (`templates/render/confluence`).
 

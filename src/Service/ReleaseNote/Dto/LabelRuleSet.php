@@ -80,7 +80,7 @@ final class LabelRuleSet
      *
      * @return list<array{key: string, title: string, category: ?SectionCategory, position: int}> sans doublon, la plus prioritaire en tête
      */
-    private function candidates(array $labels): array
+    public function candidates(array $labels): array
     {
         $candidates = [];
         foreach ($labels as $label) {

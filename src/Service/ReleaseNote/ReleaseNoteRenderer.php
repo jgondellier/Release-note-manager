@@ -33,9 +33,10 @@ class ReleaseNoteRenderer
         return $this->viewBuilder->build($release, $format);
     }
 
-    public function renderWeb(Release $release, PublicationFormat $format): string
+    /** @param bool $byComponent liste des tickets : un tableau par composant puis un tableau complet, au lieu des catégories */
+    public function renderWeb(Release $release, PublicationFormat $format, bool $byComponent = false): string
     {
-        return $this->formatter->withTicketLinks($release, fn () => $this->twig->render(sprintf('render/web/%s.html.twig', $format->value), $this->context($release, $format)));
+        return $this->formatter->withTicketLinks($release, fn () => $this->twig->render(sprintf('render/web/%s.html.twig', $format->value), ['by_component' => $byComponent] + $this->context($release, $format)));
     }
 
     /** @return array<string, mixed> */
@@ -83,10 +84,10 @@ class ReleaseNoteRenderer
     }
 
     /** Version à coller à la main dans l'éditeur Confluence : l'aperçu pour une release note, le format de stockage sans macro pour le PV. */
-    public function renderPaste(Release $release, PublicationFormat $format): string
+    public function renderPaste(Release $release, PublicationFormat $format, bool $byComponent = false): string
     {
         if ($format->isReleaseNote()) {
-            return $this->previewPasteConverter->convert($this->renderWeb($release, $format));
+            return $this->previewPasteConverter->convert($this->renderWeb($release, $format, $byComponent));
         }
 
         return $this->pasteConverter->convert($this->renderStorage($release, $format, true));
