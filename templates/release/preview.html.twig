@@ -7,19 +7,27 @@
 <div class="page-header">
     <div>
         <h1>Aperçu — {{ format.label }}</h1>
-        <p class="muted">Public : {{ format.audience }}. Rendu web fidèle à la structure publiée ; dans Confluence, la mise en forme utilise les macros natives (panneaux, statuts, encadrés).</p>
+        <p class="muted">Public : {{ format.audience }}. <strong>Copier pour Confluence</strong> copie cette mise en page, à coller avec Ctrl+V dans une page ouverte en modification.</p>
     </div>
 </div>
 {% include 'release/_preview_tabs.html.twig' %}
 
 {% if view.warnings is not empty %}
 <details class="callout callout-warning" open>
-    <summary><strong>{{ view.warnings|length }} point(s) d'attention éditoriale</strong> (non publiés)</summary>
+    <summary><strong>{{ view.warnings|length }} point(s) d'attention éditoriale</strong> (non copiés)</summary>
     <ul class="small">{% for w in view.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
 </details>
 {% endif %}
 
+<p class="page-title-copy"><span class="muted">Titre de la page :</span> <strong id="page-title">{{ page_title }}</strong> <button type="button" class="btn btn-sm btn-ghost" data-copy="#page-title">Copier le titre</button></p>
+
 <div class="preview-frame">
     {{ html|raw }}
 </div>
+{# Version copiée : rendue hors de l'écran (une iframe masquée ne permettrait pas la copie de repli). #}
+<iframe id="paste-frame" class="paste-frame" title="Contenu copié pour Confluence" aria-hidden="true" tabindex="-1" sandbox="allow-same-origin" srcdoc="{{ include('release/_confluence_frame.html.twig', {html: paste})|e('html_attr') }}"></iframe>
+{% endblock %}
+
+{% block stylesheets %}
+<style>.paste-frame { position: absolute; left: -10000px; top: 0; width: 960px; height: 600px; border: 0; } .page-title-copy { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }</style>
 {% endblock %}

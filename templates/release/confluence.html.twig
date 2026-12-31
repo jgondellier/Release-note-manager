@@ -12,23 +12,10 @@
 </div>
 
 <div class="editor-toolbar">
-    <nav class="tabs" aria-label="Formats">
-        {% for f in formats %}
-            <a class="tab{{ f == format ? ' active' }}" href="{{ path('release_confluence', {id: release.id, format: f.value}) }}">{{ f.label }}</a>
-        {% endfor %}
-    </nav>
     <div class="toolbar-right">
-        {% if format.isReleaseNote %}<a class="btn btn-sm btn-ghost" href="{{ path('release_email', {id: release.id, format: format.value}) }}">✉ E-mail</a>{% endif %}
         <a class="btn btn-sm btn-secondary" href="{{ path('release_show', {id: release.id}) }}">← Éditeur</a>
     </div>
 </div>
-
-{% if warnings is not empty %}
-<details class="callout callout-warning">
-    <summary><strong>{{ warnings|length }} point(s) d'attention éditoriale</strong> (non copiés)</summary>
-    <ul class="small">{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
-</details>
-{% endif %}
 
 <section class="card">
     <div class="field">

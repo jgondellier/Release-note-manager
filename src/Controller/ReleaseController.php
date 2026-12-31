@@ -323,6 +323,8 @@ final class ReleaseController extends AbstractAppController
             'formats' => PublicationFormat::releaseNoteFormats(),
             'view' => $renderer->buildView($release, $publicationFormat),
             'html' => $renderer->renderWeb($release, $publicationFormat),
+            'page_title' => $renderer->pageTitle($release, $publicationFormat),
+            'paste' => $renderer->renderPaste($release, $publicationFormat),
         ]);
     }
 

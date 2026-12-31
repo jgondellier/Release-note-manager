@@ -97,11 +97,14 @@ les tickets retirés et ceux absents de la liste ne changent pas.
 
 ### Copier dans Confluence
 
-**Copier pour Confluence** (éditeur, aperçus, PV) : copiez le titre, puis le contenu, et collez-le (Ctrl+V) dans une page
-ouverte en modification. Les macros n'existent pas dans un collage : panneaux et encadrés deviennent des tableaux d'une
-cellule, les badges du texte en couleur, et le sommaire est à ajouter avec la macro *Sommaire*. La mise en page vient des
-mêmes templates que la publication automatique (`templates/render/confluence`). Selon la version de l'éditeur, Confluence
-peut retirer certaines couleurs.
+Dans l'aperçu de la **Liste des tickets** ou du format **Fonctionnel**, **Copier pour Confluence** copie la mise en page
+affichée : collez-la (Ctrl+V) dans une page ouverte en modification. **Copier le titre** donne le titre de la page. Le même
+bouton de l'éditeur ouvre cet aperçu. Confluence n'accepte pas les blocs web : bandeau, compteurs, cartes et encadrés
+sont copiés sous forme de tableaux à fond coloré, sans coins arrondis ni ombres. Selon la version de l'éditeur, Confluence
+peut retirer certaines couleurs. Le sommaire est à ajouter avec la macro *Sommaire*.
+
+Le **PV** garde son écran de copie (titre, contenu, aperçu), dont la mise en page vient des mêmes templates que la
+publication automatique (`templates/render/confluence`).
 
 ### PV de recette
 
@@ -402,12 +405,12 @@ des tickets, Epics et anomalies importés — « UTF-8 » ou « ISO-9001 » ne d
   section. Le ticket Epic n'est pas listé, son titre étant le sujet de ses tickets, sauf s'il est seul dans sa section.
 - **Ancien format Communication** : supprimé. Ses textes restent en base et sont utilisés par le format Fonctionnel tant
   que le texte fonctionnel est vide. Les pages déjà publiées dans Confluence ne sont ni modifiées ni supprimées.
-- **Modifier les templates** : `templates/render/confluence/it.xml.twig` et `functional.xml.twig` (aperçu : même nom dans
-  `templates/render/web`).
+- **Modifier les templates** : `templates/render/web/it.html.twig` et `functional.html.twig` (aperçu et copie pour
+  Confluence), même nom dans `templates/render/confluence` (publication automatique).
 - **Charte** : palette du design system Cardif Digital Platform v2.2, police Open Sans, en-tête et pied de page sur chaque
   document (PV compris). Couleurs de l'e-mail et de Confluence : `src/Service/ReleaseNote/Design/DesignSystem.php` et
-  `ConfluencePasteConverter.php` ; de l'aperçu : `public/assets/css/release-note.css`. Dans Confluence, les bandeaux restent
-  clairs avec un texte sombre, pour rester lisibles si des couleurs sont perdues au collage.
+  `ConfluencePasteConverter.php` ; de l'aperçu : `public/assets/css/release-note.css`. `PreviewPasteConverter.php`
+  traduit l'aperçu en tableaux pour la copie.
 
 ### Envoi par e-mail
 

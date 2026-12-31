@@ -24,6 +24,7 @@ class ReleaseNoteRenderer
         private readonly ReleaseNoteViewBuilder $viewBuilder,
         private readonly TextFormatter $formatter,
         private readonly ConfluencePasteConverter $pasteConverter,
+        private readonly PreviewPasteConverter $previewPasteConverter,
     ) {
     }
 
@@ -81,9 +82,13 @@ class ReleaseNoteRenderer
         ]));
     }
 
-    /** Version à coller à la main dans l'éditeur Confluence (HTML simple, sans macro). */
+    /** Version à coller à la main dans l'éditeur Confluence : l'aperçu pour une release note, le format de stockage sans macro pour le PV. */
     public function renderPaste(Release $release, PublicationFormat $format): string
     {
+        if ($format->isReleaseNote()) {
+            return $this->previewPasteConverter->convert($this->renderWeb($release, $format));
+        }
+
         return $this->pasteConverter->convert($this->renderStorage($release, $format, true));
     }
 
