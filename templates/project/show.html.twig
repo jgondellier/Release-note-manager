@@ -24,6 +24,7 @@
         <dl class="dl">
             <dt>Connexion</dt><dd>{% if project.jiraConnection and atlassian_api %}<a href="{{ path('connection_show', {id: project.jiraConnection.id}) }}">{{ project.jiraConnection.name }}</a>{% else %}{{ project.jiraConnection ? project.jiraConnection.name : '—' }}{% endif %}</dd>
             <dt>Clé projet</dt><dd>{{ project.jiraProjectKey }}</dd>
+            <dt>Composant</dt><dd>{{ project.componentGrouping.label }}</dd>
             {% if atlassian_api %}<dt>Couverture Octane</dt><dd>{% if project.octaneCoverageEnabled %}Activée{{ project.octaneWorkspaceId ? ' (espace ' ~ project.octaneWorkspaceId ~ ')' : ' (découverte automatique)' }}{% else %}Désactivée{% endif %}</dd>{% endif %}
         </dl>
     </section>

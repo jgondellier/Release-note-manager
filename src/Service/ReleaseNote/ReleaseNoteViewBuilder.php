@@ -42,6 +42,7 @@ final class ReleaseNoteViewBuilder
         $warnings = [];
         $categoryStats = [];
         $ticketsByCategory = [];
+        $ticketsByGroup = [];
         $rules = $this->mappingResolver->forProject($project);
 
         foreach ($sections as $section) {
@@ -53,6 +54,10 @@ final class ReleaseNoteViewBuilder
 
             [$content, $usedFallback] = $this->contentFor($section, $format);
             $title = $section->getTitleFor($format);
+            $group = $section->getGroupTitle();
+            $shortTitle = $title;
+            // Hors de son groupe (actions, avertissements, compléments), la section rappelle sa catégorie principale.
+            $title = null === $group || $group === $title ? $title : $group . ' — ' . $title;
             if ($usedFallback) {
                 $warnings[] = sprintf('« %s » : pas de texte spécifique au format %s, le descriptif commun est utilisé.', $title, $format->label());
             }
@@ -67,7 +72,8 @@ final class ReleaseNoteViewBuilder
 
             $views[] = new SectionView(
                 section: $section,
-                title: $title,
+                title: $shortTitle,
+                fullTitle: $title,
                 category: $section->getCategory(),
                 content: $content,
                 delivered: $section->isDelivered(),
@@ -83,7 +89,7 @@ final class ReleaseNoteViewBuilder
                 $actions[] = ['title' => $title, 'text' => $section->getActionRequired()];
             }
             foreach ($tickets as $ticket) {
-                $isSectionEpic = $ticket->getEpicKey() === $ticket->getJiraKey();
+                $isSectionEpic = $section->isTitledByEpic($ticket);
                 // Chaque ticket selon son propre type ; à défaut de correspondance, la catégorie de sa section.
                 $category = $rules->match($ticket->getIssueType())->category;
                 if (SectionCategory::Other === $category) {
@@ -94,7 +100,11 @@ final class ReleaseNoteViewBuilder
                     $categoryStats[$category->value] = ($categoryStats[$category->value] ?? 0) + 1;
                 }
                 if (!$isSectionEpic || 1 === \count($tickets)) {
-                    $ticketsByCategory[$category->value][] = ['ticket' => $ticket, 'subject' => $title];
+                    if (null === $group) {
+                        $ticketsByCategory[$category->value][] = ['ticket' => $ticket, 'subject' => $shortTitle];
+                    } else {
+                        $ticketsByGroup[$group][] = ['ticket' => $ticket, 'subject' => $group === $shortTitle ? '' : $shortTitle];
+                    }
                 }
             }
         }
@@ -117,6 +127,7 @@ final class ReleaseNoteViewBuilder
             actions: $actions,
             categoryStats: $categoryStats,
             ticketsByCategory: $ticketsByCategory,
+            ticketsByGroup: $ticketsByGroup,
             jiraVersionUrl: $this->jiraVersionUrl($release),
             warnings: array_values(array_unique($warnings)),
         );

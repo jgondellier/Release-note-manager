@@ -36,6 +36,11 @@ final class ReleaseSectionType extends AbstractType
                 'label' => 'Catégorie',
                 'choice_label' => static fn (SectionCategory $c) => $c->label(),
             ])
+            ->add('groupTitle', TextType::class, [
+                'label' => 'Catégorie principale',
+                'required' => false,
+                'help' => 'Facultatif (ex. un composant) : les sections de même catégorie principale sont présentées ensemble, sous ce titre.',
+            ])
             ->add('description', TextareaType::class, $text('Descriptif commun', 3, 'Utilisé dans le format Fonctionnel si son texte est vide.'))
             ->add('impact', TextareaType::class, $text('Impact utilisateur / métier', 3))
             ->add('actionRequired', TextareaType::class, $text('Action à effectuer', 2, 'Repris dans l\'encadré « Actions à prévoir ».'))

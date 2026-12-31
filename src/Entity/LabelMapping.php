@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\MappingSource;
 use App\Enum\SectionCategory;
 use App\Repository\LabelMappingRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -12,7 +13,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Table de conversion d'une étiquette Jira (mot-clé) en titre de section lisible.
+ * Table de conversion d'une étiquette ou d'un composant Jira en titre de section lisible.
  *
  * Les tickets sans Epic sont regroupés par étiquette ; l'ordre (position) départage
  * un ticket portant plusieurs étiquettes. Une étiquette « ignorée » ne crée jamais de section.
@@ -20,9 +21,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  */
 #[ORM\Entity(repositoryClass: LabelMappingRepository::class)]
 #[ORM\Table(name: 'label_mapping')]
-#[ORM\UniqueConstraint(name: 'uniq_label_mapping_project_label', columns: ['project_id', 'label'])]
+#[ORM\UniqueConstraint(name: 'uniq_label_mapping_project_source_label', columns: ['project_id', 'source', 'label'])]
 #[ORM\HasLifecycleCallbacks]
-#[UniqueEntity(fields: ['project', 'label'], message: 'Une conversion existe déjà pour cette étiquette et ce périmètre.', ignoreNull: false)]
+#[UniqueEntity(fields: ['project', 'source', 'label'], message: 'Une conversion existe déjà pour cette valeur et ce périmètre.', ignoreNull: false)]
 class LabelMapping
 {
     use TimestampableTrait;
@@ -36,11 +37,13 @@ class LabelMapping
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private ?Project $project = null;
 
-    /** Étiquette Jira telle que saisie dans les tickets (mot-clé, sans espace). */
+    #[ORM\Column(length: 20, enumType: MappingSource::class, options: ['default' => 'label'])]
+    private MappingSource $source = MappingSource::Label;
+
+    /** Étiquette (mot-clé, sans espace) ou nom du composant, tels que saisis dans les tickets. */
     #[ORM\Column(length: 150)]
-    #[Assert\NotBlank(message: 'Indiquez l\'étiquette Jira.')]
+    #[Assert\NotBlank(message: 'Indiquez l\'étiquette ou le composant Jira.')]
     #[Assert\Length(max: 150)]
-    #[Assert\Regex(pattern: '/^\S+$/', message: 'Une étiquette Jira ne contient pas d\'espace.')]
     private string $label = '';
 
     /** Phrase lisible utilisée comme titre de section. */
@@ -63,6 +66,9 @@ class LabelMapping
     #[Assert\Callback]
     public function validate(ExecutionContextInterface $context): void
     {
+        if (MappingSource::Label === $this->source && 1 === preg_match('/\s/u', $this->label)) {
+            $context->buildViolation('Une étiquette Jira ne contient pas d\'espace.')->atPath('label')->addViolation();
+        }
         if (!$this->ignored && null === $this->title) {
             $context->buildViolation('Indiquez la phrase lisible (ou cochez « Ignorer »).')->atPath('title')->addViolation();
         }
@@ -81,6 +87,18 @@ class LabelMapping
     public function setProject(?Project $project): static
     {
         $this->project = $project;
+
+        return $this;
+    }
+
+    public function getSource(): MappingSource
+    {
+        return $this->source;
+    }
+
+    public function setSource(MappingSource $source): static
+    {
+        $this->source = $source;
 
         return $this;
     }

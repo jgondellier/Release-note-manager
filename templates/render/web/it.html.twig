@@ -15,23 +15,23 @@
 
     {% if doc.intro %}<section class="rn-intro">{{ doc.intro|rn_text }}</section>{% endif %}
 
-    {% for key, title in titles %}
-    {% if doc.ticketsByCategory[key] is defined %}
-    {% set rows = doc.ticketsByCategory[key] %}
+    {% for g in doc.ticketGroups %}{% set title = g.title ?? titles[g.category] %}
+    {% set rows = g.rows %}
+    {% set with_subject = rows|filter(r => r.subject)|length > 0 %}
     {% set with_priority = rows|filter(r => r.ticket.priority)|length > 0 %}
-    {% set with_components = rows|filter(r => r.ticket.components)|length > 0 %}
+    {% set with_components = rows|filter(r => r.ticket.components|length > (g.title is null ? 0 : 1))|length > 0 %}
     <section class="rn-section">
         <div class="rn-section-head"><h2>{{ title }} ({{ rows|length }})</h2></div>
         <div class="rn-table-wrap">
             <table class="rn-table">
-                <thead><tr><th>Clé</th><th>Type</th><th>Résumé</th><th>Sujet</th><th>Statut</th>{% if with_priority %}<th>Priorité</th>{% endif %}{% if with_components %}<th>Composants</th>{% endif %}</tr></thead>
+                <thead><tr><th>Clé</th><th>Type</th><th>Résumé</th>{% if with_subject %}<th>Sujet</th>{% endif %}<th>Statut</th>{% if with_priority %}<th>Priorité</th>{% endif %}{% if with_components %}<th>Composants</th>{% endif %}</tr></thead>
                 <tbody>
                 {% for r in rows %}{% set t = r.ticket %}
                     <tr>
                         <td class="rn-nowrap">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" target="_blank" rel="noopener noreferrer">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
                         <td>{{ t.issueType }}</td>
                         <td>{{ t.summary }}</td>
-                        <td>{{ r.subject }}</td>
+                        {% if with_subject %}<td>{{ r.subject }}</td>{% endif %}
                         <td><span class="rn-status{{ t.done ? ' is-done' }}">{{ t.status ?? '?' }}</span></td>
                         {% if with_priority %}<td>{{ t.priority }}</td>{% endif %}
                         {% if with_components %}<td>{{ t.components|join(', ') }}</td>{% endif %}
@@ -41,15 +41,14 @@
             </table>
         </div>
     </section>
-    {% endif %}
     {% endfor %}
-    {% if doc.ticketsByCategory is empty %}<p class="rn-empty">Aucun ticket n'est visible dans ce format.</p>{% endif %}
+    {% if doc.listedTicketCount == 0 %}<p class="rn-empty">Aucun ticket n'est visible dans ce format.</p>{% endif %}
 
     {% if doc.technicalNotes is not empty %}
     <section class="rn-section">
         <div class="rn-section-head"><h2>Compléments techniques</h2></div>
         {% for s in doc.technicalNotes %}
-            <h3>{{ s.title }}</h3>
+            <h3>{{ s.fullTitle }}</h3>
             {% if s.content %}<div class="rn-text">{{ s.content|rn_text }}</div>{% endif %}
             <div class="rn-boxes">
                 {{ m.box('warning', 'Risques et points de vigilance', s.section.risks) }}

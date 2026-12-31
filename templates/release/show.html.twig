@@ -114,10 +114,8 @@
                 </h2>
                 <div class="section-badges">
                     {{ ui.category(section.category) }}
-                    {% if section.sourceType.value == 'epic' %}{{ ui.badge('Epic ' ~ section.sourceKey, 'neutral', 'Titre initial issu de l\'Epic, modifiable') }}
-                    {% elseif section.sourceType.value == 'label' %}{{ ui.badge('Étiquette ' ~ section.sourceKey, 'neutral', 'Regroupement par étiquette Jira (tickets sans Epic)') }}
-                    {% elseif section.sourceType.value == 'manual' %}{{ ui.badge('Manuelle', 'neutral') }}
-                    {% else %}{{ ui.badge('Par type', 'neutral') }}{% endif %}
+                    {% if section.groupTitle and section.groupTitle != section.title %}{{ ui.badge(section.groupTitle, 'info', 'Catégorie principale') }}{% endif %}
+                    {{ ui.source(section.sourceType, section.sourceKey) }}
                     <span class="vis{{ section.visibleIt ? ' on' }}" title="Visible dans la liste des tickets">L</span>
                     <span class="vis{{ section.visibleFunctional ? ' on' }}" title="Visible en Fonctionnel">F</span>
                     {% if section.delivered %}{{ ui.badge('Livraison confirmée', 'success') }}{% else %}{{ ui.badge('Livraison non confirmée', 'warning', 'Tickets non terminés et confirmation manuelle absente') }}{% endif %}
@@ -193,7 +191,7 @@
                 <label for="add-section">Section</label>
                 <select id="add-section" name="section_id">
                     <option value="">Automatique (Epic / type)</option>
-                    {% for s in sections %}<option value="{{ s.id }}">{{ s.title }}</option>{% endfor %}
+                    {% for s in sections %}<option value="{{ s.id }}">{{ s.fullTitle }}</option>{% endfor %}
                 </select>
             </div>
             <button type="submit" class="btn btn-secondary">Ajouter</button>

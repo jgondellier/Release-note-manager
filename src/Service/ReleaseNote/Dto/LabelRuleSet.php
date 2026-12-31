@@ -8,7 +8,7 @@ use App\Entity\LabelMapping;
 use App\Enum\SectionCategory;
 
 /**
- * Règles de regroupement par étiquette (table de conversion mot-clé → phrase).
+ * Règles de regroupement par étiquette ou par composant (table de conversion mot-clé → phrase).
  */
 final class LabelRuleSet
 {

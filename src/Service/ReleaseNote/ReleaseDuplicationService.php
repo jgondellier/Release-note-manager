@@ -67,6 +67,7 @@ class ReleaseDuplicationService
         foreach (self::EDITORIAL_FIELDS as $field) {
             $to->{'set' . $field}($from->{'get' . $field}());
         }
+        $to->setGroupTitle($from->getGroupTitle() ?? $to->getGroupTitle());
         $to->setVisibleIt($from->isVisibleIt())
             ->setVisibleFunctional($from->isVisibleFunctional())
             ->setVisibleCommunication($from->isVisibleCommunication())

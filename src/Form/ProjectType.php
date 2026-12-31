@@ -6,6 +6,7 @@ namespace App\Form;
 
 use App\Entity\ExternalConnection;
 use App\Entity\Project;
+use App\Enum\ComponentGrouping;
 use App\Enum\ConnectionProvider;
 use App\Enum\DeploymentType;
 use App\Repository\ExternalConnectionRepository;
@@ -13,6 +14,7 @@ use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -50,6 +52,12 @@ final class ProjectType extends AbstractType
             ->add('jiraProjectKey', TextType::class, [
                 'label' => 'Clé du projet Jira',
                 'attr' => ['placeholder' => 'CCS', 'maxlength' => 50, 'style' => 'text-transform:uppercase'],
+            ])
+            ->add('componentGrouping', EnumType::class, [
+                'class' => ComponentGrouping::class,
+                'label' => 'Composant Jira',
+                'choice_label' => static fn (ComponentGrouping $g) => $g->label(),
+                'help' => 'Place du composant dans le regroupement des tickets. S\'applique aux prochains imports.',
             ]);
 
         // Réglages propres aux API : masqués (et conservés en base) quand elles sont désactivées.

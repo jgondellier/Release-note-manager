@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\ReleaseNote\Dto;
 
 use App\Entity\IssueTypeMapping;
+use App\Enum\ComponentGrouping;
 use App\Enum\SectionCategory;
 
 /**
@@ -19,10 +20,13 @@ final class IssueTypeRuleSet
     private array $rules = [];
     private ?IssueTypeRule $default = null;
     private LabelRuleSet $labels;
+    private LabelRuleSet $components;
+    private ComponentGrouping $componentGrouping = ComponentGrouping::None;
 
     public function __construct()
     {
         $this->labels = new LabelRuleSet();
+        $this->components = new LabelRuleSet();
     }
 
     /** Règles d'étiquettes (regroupement des tickets sans Epic, avant le type). */
@@ -34,6 +38,24 @@ final class IssueTypeRuleSet
     public function withLabels(LabelRuleSet $labels): self
     {
         $this->labels = $labels;
+
+        return $this;
+    }
+
+    public function components(): LabelRuleSet
+    {
+        return $this->components;
+    }
+
+    public function componentGrouping(): ComponentGrouping
+    {
+        return $this->componentGrouping;
+    }
+
+    public function withComponents(ComponentGrouping $grouping, LabelRuleSet $components): self
+    {
+        $this->componentGrouping = $grouping;
+        $this->components = $components;
 
         return $this;
     }

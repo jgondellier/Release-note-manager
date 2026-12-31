@@ -50,40 +50,39 @@
     {% set singular = {feature: 'évolution fonctionnelle', fix: 'correction', other: 'autre changement', technical: 'changement technique'} %}
     {% set counts = [] %}{% for key in ['feature', 'fix', 'other', 'technical'] %}{% if doc.categoryStats[key] ?? 0 %}{% set counts = counts|merge(['<strong>' ~ doc.categoryStats[key] ~ '</strong> ' ~ (doc.categoryStats[key] > 1 ? titles[key]|lower : singular[key])]) %}{% endif %}{% endfor %}
     {% if counts is not empty %}<p style="margin:0 0 16px 0;">{{ counts|join(' &nbsp;·&nbsp; ')|raw }}</p>{% endif %}
-    {% set groups = doc.sectionsByCategory %}
-    {% for key in ['feature', 'fix', 'other', 'technical'] %}{% if groups[key] is defined %}{% set cat = theme.categories[key] %}
-    <h2 style="margin:14px 0 10px 0;font-size:20px;color:{{ brand.primaryStrong }};border-bottom:2px solid {{ cat.accent }};padding-bottom:4px;">{{ titles[key] }}</h2>
-    {% for s in groups[key] %}
-    {% if s.title != titles[key] %}<div style="font-size:17px;font-weight:bold;margin:12px 0 4px 0;">{{ s.title }}</div>{% endif %}
+    {% for g in doc.sectionGroups %}{% set group_title = g.title ?? titles[g.category] %}{% set accent = g.category ? theme.categories[g.category].accent : brand.primary %}
+    <h2 style="margin:14px 0 10px 0;font-size:20px;color:{{ brand.primaryStrong }};border-bottom:2px solid {{ accent }};padding-bottom:4px;">{{ group_title }}</h2>
+    {% for s in g.sections %}
+    {% if s.title != group_title %}<div style="font-size:17px;font-weight:bold;margin:12px 0 4px 0;">{{ s.title }}</div>{% endif %}
     {% if s.section.audience %}<p style="margin:0 0 6px 0;color:#4D4D4D;font-style:italic;font-size:14px;">Parcours concernés : {{ s.section.audience }}</p>{% endif %}
     {% if s.content %}{{ s.content|rn_email_text }}{% endif %}
     {{ e.box('Impacts métier', s.section.impact, theme.states.info.accent, theme.states.info.soft, font) }}
     {% if s.listsTicketSummaries %}<ul style="margin:0 0 10px 0;padding-left:22px;color:#4D4D4D;font-size:14px;">{% for t in s.summarizedTickets %}<li style="margin:0 0 4px 0;">{{ t.summary }}</li>{% endfor %}</ul>{% endif %}
     {{ e.links(s.links, 'Documentation', font) }}
     {% endfor %}
-    {% endif %}{% endfor %}
+    {% endfor %}
 
 {% else %}
     {% set titles = {feature: 'Évolutions', fix: 'Corrections', other: 'Autres changements', technical: 'Changements techniques'} %}
-    {% for key, title in titles %}{% if doc.ticketsByCategory[key] is defined %}{% set cat = theme.categories[key] %}
-    <h2 style="margin:18px 0 6px 0;font-size:19px;color:{{ brand.primaryStrong }};border-bottom:2px solid {{ cat.accent }};padding-bottom:4px;">{{ title }} ({{ doc.ticketsByCategory[key]|length }})</h2>
+    {% for g in doc.ticketGroups %}{% set title = g.title ?? titles[g.category] %}{% set accent = g.category ? theme.categories[g.category].accent : brand.primary %}{% set with_subject = g.rows|filter(r => r.subject)|length > 0 %}
+    <h2 style="margin:18px 0 6px 0;font-size:19px;color:{{ brand.primaryStrong }};border-bottom:2px solid {{ accent }};padding-bottom:4px;">{{ title }} ({{ g.rows|length }})</h2>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 12px 0;border-collapse:collapse;{{ font }}font-size:13px;">
-    <tr>{% for h in ['Clé', 'Type', 'Résumé', 'Sujet', 'Statut'] %}<th align="left" bgcolor="{{ brand.primarySoft }}" style="background-color:{{ brand.primarySoft }};border:1px solid {{ brand.border }};padding:6px 8px;color:#1A1A1A;">{{ h }}</th>{% endfor %}</tr>
-    {% for r in doc.ticketsByCategory[key] %}{% set t = r.ticket %}
+    <tr>{% for h in with_subject ? ['Clé', 'Type', 'Résumé', 'Sujet', 'Statut'] : ['Clé', 'Type', 'Résumé', 'Statut'] %}<th align="left" bgcolor="{{ brand.primarySoft }}" style="background-color:{{ brand.primarySoft }};border:1px solid {{ brand.border }};padding:6px 8px;color:#1A1A1A;">{{ h }}</th>{% endfor %}</tr>
+    {% for r in g.rows %}{% set t = r.ticket %}
     <tr>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;white-space:nowrap;">{% if t.jiraUrl %}<a href="{{ t.jiraUrl }}" style="color:#0D7D50;text-decoration:underline;">{{ t.jiraKey }}</a>{% else %}{{ t.jiraKey }}{% endif %}</td>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;">{{ t.issueType }}</td>
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;">{{ t.summary }}</td>
-    <td style="border:1px solid {{ brand.border }};padding:6px 8px;color:#4D4D4D;">{{ r.subject }}</td>
+    {% if with_subject %}<td style="border:1px solid {{ brand.border }};padding:6px 8px;color:#4D4D4D;">{{ r.subject }}</td>{% endif %}
     <td style="border:1px solid {{ brand.border }};padding:6px 8px;color:{{ t.done ? theme.states.success.accent : '#4D4D4D' }};font-weight:bold;">{{ t.status }}</td>
     </tr>
     {% endfor %}
     </table>
-    {% endif %}{% endfor %}
+    {% endfor %}
     {% if doc.technicalNotes is not empty %}
     <h2 style="margin:18px 0 6px 0;font-size:19px;color:{{ brand.primaryStrong }};">Compléments techniques</h2>
     {% for s in doc.technicalNotes %}
-    <div style="font-size:16px;font-weight:bold;margin:12px 0 4px 0;">{{ s.title }}</div>
+    <div style="font-size:16px;font-weight:bold;margin:12px 0 4px 0;">{{ s.fullTitle }}</div>
     {% if s.content %}{{ s.content|rn_email_text }}{% endif %}
     {{ e.box('Risques et points de vigilance', s.section.risks, theme.states.danger.accent, theme.states.danger.soft, font) }}
     {{ e.box('Tests et validations', s.section.validation, theme.states.success.accent, theme.states.success.soft, font) }}

@@ -53,9 +53,9 @@
         {% for plan in preview.plans %}
             <details class="plan"{{ loop.index <= 3 ? ' open' }}>
                 <summary>
-                    <strong>{{ plan.title }}</strong>
+                    <strong>{{ plan.fullTitle }}</strong>
                     {{ ui.category(plan.category) }}
-                    {{ ui.badge(plan.sourceType.value == 'epic' ? 'Epic ' ~ plan.sourceKey : (plan.sourceType.value == 'label' ? 'Étiquette ' ~ plan.sourceKey : 'Par type'), 'neutral') }}
+                    {{ ui.source(plan.sourceType, plan.sourceKey) }}
                     <span class="small muted">{{ plan.issueKeys|length }} ticket(s)</span>
                 </summary>
                 <ul class="ticket-mini">

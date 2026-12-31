@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Conversion d'étiquette{% endblock %}
-{% block breadcrumbs %}<a href="{{ path('label_mapping_index') }}">Étiquettes</a> › {{ is_new ? 'Nouvelle' : mapping.label }}{% endblock %}
+{% block title %}Conversion{% endblock %}
+{% block breadcrumbs %}<a href="{{ path('label_mapping_index') }}">Étiquettes et composants</a> › {{ is_new ? 'Nouvelle' : mapping.label }}{% endblock %}
 
 {% block body %}
-<div class="page-header"><h1>{{ is_new ? 'Nouvelle conversion d\'étiquette' : 'Modifier la conversion' }}</h1></div>
+<div class="page-header"><h1>{{ is_new ? 'Nouvelle conversion' : 'Modifier la conversion' }}</h1></div>
 <section class="card narrow">
     {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
         {{ form_widget(form) }}

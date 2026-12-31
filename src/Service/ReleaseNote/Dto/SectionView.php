@@ -20,6 +20,7 @@ final class SectionView
     public function __construct(
         public readonly ReleaseSection $section,
         public readonly string $title,
+        public readonly string $fullTitle,
         public readonly SectionCategory $category,
         public readonly ?string $content,
         public readonly bool $delivered,
@@ -31,7 +32,7 @@ final class SectionView
     /** @return list<JiraTicket> tickets résumés dans le format fonctionnel : l'Epic, déjà titre de la section, est omis */
     public function summarizedTickets(): array
     {
-        return array_values(array_filter($this->tickets, static fn (JiraTicket $t) => $t->getEpicKey() !== $t->getJiraKey()));
+        return array_values(array_filter($this->tickets, fn (JiraTicket $t) => !$this->section->isTitledByEpic($t)));
     }
 
     /** Résumés demandés, ou seul contenu possible d'une section sans texte. */

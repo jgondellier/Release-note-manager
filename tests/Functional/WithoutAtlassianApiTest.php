@@ -149,6 +149,53 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         }
     }
 
+    public function testComponentAsMainCategory(): void
+    {
+        $project = $this->project();
+        // Réglage du projet et conversion d'un composant (avec espace) depuis les écrans.
+        $crawler = $this->client->request('GET', '/projects/' . $project->getId() . '/edit');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['project[componentGrouping]' => 'primary']));
+        self::assertResponseRedirects();
+        $crawler = $this->client->request('GET', '/settings/labels/new?source=component');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['label_mapping[label]' => 'Front Web', 'label_mapping[title]' => 'Espace client']));
+        self::assertResponseRedirects('/settings/labels');
+
+        $list = "Clé;Résumé;Type;Statut;Composants;Étiquettes\n"
+            . "CCS-1;Accueil;Story;Terminé;Front Web;\nCCS-2;Payer en ligne;Story;Terminé;Front Web;paiement\nCCS-3;Relevé faux;Bug;Terminé;;\n";
+        $release = $this->createRelease($project, $list);
+        $id = $release->getId();
+        self::assertSame([['Espace client', 'Espace client'], ['Espace client', 'paiement'], [null, 'Corrections']],
+            array_map(static fn ($s) => [$s->getGroupTitle(), $s->getTitle()], $release->getSections()->toArray()));
+
+        $this->client->request('GET', '/releases/' . $id);
+        self::assertSelectorTextContains('.section-list', 'Composant front web › paiement');
+        self::assertSelectorTextContains('.section-list select', 'Espace client › paiement');
+        foreach (['functional' => ['<h2>Espace client</h2>', '<h3>paiement</h3>', '<h2>Corrections</h2>'], 'it' => ['<h2>Espace client (2)</h2>', '<h2>Corrections (1)</h2>']] as $format => $expected) {
+            $crawler = $this->client->request('GET', '/releases/' . $id . '/confluence/' . $format);
+            $html = html_entity_decode((string) $this->client->getResponse()->getContent());
+            foreach ($expected as $text) {
+                self::assertStringContainsString($text, $html);
+            }
+            self::assertStringNotContainsString('<h3>Espace client</h3>', $html);
+            foreach (['preview', 'email'] as $page) {
+                $this->client->request('GET', '/releases/' . $id . '/' . $page . '/' . $format);
+                self::assertResponseIsSuccessful();
+                self::assertStringContainsString('Espace client', html_entity_decode((string) $this->client->getResponse()->getContent()));
+            }
+        }
+
+        // Un nouveau ticket rejoint la section existante ; une nouvelle étiquette crée une section du même composant.
+        $crawler = $this->client->request('GET', '/releases/' . $id . '/import');
+        $this->client->submit($crawler->filter('textarea[name=content]')->closest('form')->form(['content' => "Clé;Résumé;Type;Composants;Étiquettes\nCCS-4;Rembourser;Story;Front Web;paiement\nCCS-5;Alerter;Story;Front Web;alerte"]));
+        $this->client->submit($this->client->getCrawler()->selectButton('Appliquer les changements')->form());
+        self::assertResponseRedirects();
+        $this->em->clear();
+        $sections = $this->em->getRepository(Release::class)->find($id)->getSections();
+        self::assertSame(['Espace client' => 1, 'paiement' => 2, 'Corrections' => 1, 'alerte' => 1],
+            array_combine($sections->map(static fn ($s) => $s->getTitle())->toArray(), $sections->map(static fn ($s) => $s->getTickets()->count())->toArray()));
+        self::assertSame('Espace client', $sections->last()->getGroupTitle());
+    }
+
     public function testInvalidAndExistingVersion(): void
     {
         $project = $this->project();

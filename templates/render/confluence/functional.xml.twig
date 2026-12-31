@@ -1,5 +1,4 @@
 {% import 'render/confluence/_macros.xml.twig' as c %}
-{% set groups = doc.sectionsByCategory %}
 {% set titles = {feature: 'Évolutions fonctionnelles', fix: 'Corrections', other: 'Autres changements', technical: 'Changements techniques'} %}
 {% set singular = {feature: 'Évolution fonctionnelle', fix: 'Correction', other: 'Autre changement', technical: 'Changement technique'} %}
 {% set counts %}{% for key in ['feature', 'fix', 'other', 'technical'] %}{% if doc.categoryStats[key] ?? 0 %}{{ c.status(doc.categoryStats[key] ~ ' ' ~ (doc.categoryStats[key] > 1 ? titles[key] : singular[key])|lower, {feature: 'Green', fix: 'Blue', other: 'Yellow', technical: 'Grey'}[key]) }} {% endif %}{% endfor %}{% endset %}
@@ -9,18 +8,16 @@
 {% if doc.categoryStats is not empty %}{% set facts = facts|merge([{label: 'Contenu', html: counts}]) %}{% endif %}
 {{ c.header(doc.project.name ~ ' · Release note fonctionnelle', doc.title, facts) }}
 {% if doc.intro %}{{ doc.intro|rn_text }}{% endif %}
-{% for key in ['feature', 'fix', 'other', 'technical'] %}
-{% if groups[key] is defined %}
-<h2>{{ titles[key] }}</h2>
-{% for s in groups[key] %}
-{% if s.title != titles[key] %}<h3>{{ s.title }}</h3>{% endif %}
+{% for g in doc.sectionGroups %}{% set group_title = g.title ?? titles[g.category] %}
+<h2>{{ group_title }}</h2>
+{% for s in g.sections %}
+{% if s.title != group_title %}<h3>{{ s.title }}</h3>{% endif %}
 {% if s.section.audience %}<p><em>Parcours concernés : {{ s.section.audience }}</em></p>{% endif %}
 {% if s.content %}{{ s.content|rn_text }}{% endif %}
 {{ c.callout('info', 'Impacts métier', s.section.impact|rn_text) }}
 {% if s.listsTicketSummaries %}<ul>{% for t in s.summarizedTickets %}<li>{{ t.summary }}</li>{% endfor %}</ul>{% endif %}
 {{ c.links(s.links, 'Documentation') }}
 {% endfor %}
-{% endif %}
 {% endfor %}
 {% if doc.sections is empty %}<p><em>Aucune section n'est visible dans ce format.</em></p>{% endif %}
 {% if doc.actions is not empty %}

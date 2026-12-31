@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\ComponentGrouping;
 use App\Enum\ConnectionProvider;
 use App\Enum\DeploymentType;
 use App\Enum\PublicationTarget;
@@ -59,6 +60,10 @@ class Project
     #[Assert\NotBlank(message: 'La clé de projet Jira est obligatoire.')]
     #[Assert\Regex(pattern: '/^[A-Z][A-Z0-9_]{0,49}$/', message: 'Clé Jira invalide (ex. CCS, FIN).')]
     private string $jiraProjectKey = '';
+
+    /** Place du composant Jira dans le regroupement des tickets. */
+    #[ORM\Column(length: 20, enumType: ComponentGrouping::class, options: ['default' => 'none'])]
+    private ComponentGrouping $componentGrouping = ComponentGrouping::None;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'confluence_cloud_connection_id', nullable: true, onDelete: 'RESTRICT')]
@@ -241,6 +246,18 @@ class Project
     public function setJiraProjectKey(?string $jiraProjectKey): static
     {
         $this->jiraProjectKey = strtoupper(trim((string) $jiraProjectKey));
+
+        return $this;
+    }
+
+    public function getComponentGrouping(): ComponentGrouping
+    {
+        return $this->componentGrouping;
+    }
+
+    public function setComponentGrouping(ComponentGrouping $componentGrouping): static
+    {
+        $this->componentGrouping = $componentGrouping;
 
         return $this;
     }

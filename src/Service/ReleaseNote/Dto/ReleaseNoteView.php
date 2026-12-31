@@ -20,6 +20,7 @@ final class ReleaseNoteView
      * @param list<array{title: string, text: string}> $actions
      * @param array<string, int>                      $categoryStats nombre de tickets par catégorie (feature, fix…), selon le type de chaque ticket
      * @param array<string, list<array{ticket: JiraTicket, subject: string}>> $ticketsByCategory tickets de la liste, avec le titre de leur section
+     * @param array<string, list<array{ticket: JiraTicket, subject: string}>> $ticketsByGroup    idem pour les sections ayant une catégorie principale, par titre de celle-ci
      * @param list<string>                            $warnings    avertissements éditoriaux (affichés dans l'éditeur uniquement)
      */
     public function __construct(
@@ -33,17 +34,57 @@ final class ReleaseNoteView
         public readonly array $actions,
         public readonly array $categoryStats,
         public readonly array $ticketsByCategory,
+        public readonly array $ticketsByGroup,
         public readonly ?string $jiraVersionUrl,
         public readonly array $warnings,
     ) {
     }
 
-    /** @return array<string, list<SectionView>> sections regroupées par catégorie (ordre d'affichage conservé) */
-    public function sectionsByCategory(): array
+    /**
+     * Sections par catégorie principale (composant), puis par catégorie pour les autres.
+     *
+     * @return list<array{title: ?string, category: ?string, sections: list<SectionView>}> title null : titre de la catégorie
+     */
+    public function sectionGroups(): array
+    {
+        $named = $byCategory = [];
+        foreach ($this->sections as $view) {
+            $group = $view->section->getGroupTitle();
+            if (null === $group) {
+                $byCategory[$view->category->value][] = $view;
+            } else {
+                $named[$group][] = $view;
+            }
+        }
+        // Une section sans sous-titre passe en tête : elle semblerait sinon appartenir à la précédente.
+        foreach ($named as $group => &$views) {
+            usort($views, static fn (SectionView $a, SectionView $b) => ($b->title === (string) $group) <=> ($a->title === (string) $group));
+        }
+        unset($views);
+
+        return self::groups($named, $byCategory, 'sections');
+    }
+
+    /** @return list<array{title: ?string, category: ?string, rows: list<array{ticket: JiraTicket, subject: string}>}> */
+    public function ticketGroups(): array
+    {
+        return self::groups($this->ticketsByGroup, $this->ticketsByCategory, 'rows');
+    }
+
+    /**
+     * @param array<string, list<mixed>> $named
+     * @param array<string, list<mixed>> $byCategory
+     */
+    private static function groups(array $named, array $byCategory, string $field): array
     {
         $groups = [];
-        foreach ($this->sections as $view) {
-            $groups[$view->category->value][] = $view;
+        foreach ($named as $title => $items) {
+            $groups[] = ['title' => (string) $title, 'category' => null, $field => $items];
+        }
+        foreach (['feature', 'fix', 'other', 'technical'] as $category) {
+            if (isset($byCategory[$category])) {
+                $groups[] = ['title' => null, 'category' => $category, $field => $byCategory[$category]];
+            }
         }
 
         return $groups;
@@ -51,7 +92,7 @@ final class ReleaseNoteView
 
     public function listedTicketCount(): int
     {
-        return array_sum(array_map('count', $this->ticketsByCategory));
+        return array_sum(array_map('count', [...array_values($this->ticketsByCategory), ...array_values($this->ticketsByGroup)]));
     }
 
     /** @return list<SectionView> sections portant un texte propre à la liste des tickets */
