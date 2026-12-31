@@ -177,7 +177,7 @@
     {% if editable and (not atlassian_api or release.fromList) %}
     <section class="card" id="tickets">
         <h2>Ajouter des tickets</h2>
-        <p class="small muted">Collez une ou plusieurs lignes « clé résumé », ou déposez un nouvel export CSV.</p>
+        <p class="small muted">Collez une ou plusieurs lignes « clé résumé », ou déposez un nouvel export Jira (XML, HTML ou CSV).</p>
         <a class="btn btn-secondary" href="{{ path('release_list_update', {id: release.id}) }}">Ajouter ou mettre à jour</a>
     </section>
     {% elseif editable %}
