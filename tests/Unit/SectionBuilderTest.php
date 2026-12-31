@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit;
 
 use App\Entity\ExternalConnection;
+use App\Entity\JiraTicket;
+use App\Entity\ReleaseSection;
 use App\Enum\ComponentGrouping;
 use App\Enum\ConnectionProvider;
 use App\Enum\DeploymentType;
@@ -160,13 +162,39 @@ final class SectionBuilderTest extends TestCase
 
         self::assertSame([
             ['front-web', 'Espace client', 'Espace client', ['CCS-1']],
-            ['front-web › paiement', 'Parcours de paiement', 'Espace client', ['CCS-2', 'CCS-3']],
+            ['front-web › paiement', 'Parcours de paiement', 'Espace client', ['CCS-2']],
+            ['front-web + batch › paiement', 'Parcours de paiement', 'Espace client + batch', ['CCS-3']],
             ['batch', 'batch', 'batch', ['CCS-4']],
             ['paiement', 'Parcours de paiement', null, ['CCS-5']],
             ['Corrections', 'Corrections', null, ['CCS-6']],
         ], array_map(static fn ($p) => [$p->sourceKey, $p->title, $p->groupTitle, $p->issueKeys], $plans));
         self::assertSame('Espace client › Parcours de paiement', $plans[1]->fullTitle());
-        self::assertSame(SectionCategory::Technical, $plans[2]->category);
+        self::assertSame(SectionCategory::Technical, $plans[3]->category);
+    }
+
+    public function testTicketsWithTheSameComponentsAreGroupedWhateverTheirOrder(): void
+    {
+        $issue = static fn (string $key, array $components) => JiraFixtures::issue($key, 'Story', $key, ['components' => array_map(static fn (string $c) => ['name' => $c], $components), 'labels' => []]);
+        $issues = $this->issues([$issue('CCS-1', ['Batch', 'Front']), $issue('CCS-2', ['front', 'batch', 'socle']), $issue('CCS-3', ['Front']), $issue('CCS-4', ['Batch', 'Front', 'API'])]);
+        // « socle » est ignoré ; « api » et « batch » ont le même titre, qui n'est pas répété.
+        $table = (new LabelRuleSet())->add('front', 'Espace client', position: 10)->add('batch', 'Traitements', position: 20)->add('api', 'Traitements', position: 30)->add('socle', null, ignored: true);
+
+        foreach ([ComponentGrouping::Primary, ComponentGrouping::Fallback] as $grouping) {
+            $plans = (new SectionBuilder())->build($issues, [], $this->rules()->withComponents($grouping, $table));
+            self::assertSame([
+                ['front', 'Espace client', ['CCS-3']],
+                ['front + batch', 'Espace client + Traitements', ['CCS-1', 'CCS-2']],
+                ['front + batch + api', 'Espace client + Traitements', ['CCS-4']],
+            ], array_map(static fn ($p) => [$p->sourceKey, $p->title, $p->issueKeys], $plans));
+        }
+    }
+
+    public function testSectionComesFromTheTicketOnlyIfItHasAllItsComponents(): void
+    {
+        $section = (new ReleaseSection())->setSourceType(SectionSourceType::Component)->setSourceKey('front + batch › paiement');
+        $builder = new SectionBuilder();
+        self::assertTrue($builder->comesFromTicket($section, (new JiraTicket())->setComponents(['Batch', 'Front', 'API'])));
+        self::assertFalse($builder->comesFromTicket($section, (new JiraTicket())->setComponents(['Front'])));
     }
 
     public function testComponentIsIgnoredByDefaultAndLongKeysFitTheColumn(): void
