@@ -1,3 +1,4 @@
-{% if list.warnings is not empty %}
-    <div class="alert alert-warning"><ul>{% for w in list.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>
+{% set messages = notices|merge(list.warnings) %}
+{% if messages is not empty %}
+    <div class="alert alert-warning"><ul>{% for w in messages %}<li>{{ w }}</li>{% endfor %}</ul></div>
 {% endif %}

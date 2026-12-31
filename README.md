@@ -15,7 +15,7 @@ publication vers **Confluence Cloud** et **Confluence Server / Data Center** (ju
 - Rendu web soigné + rendu au format de stockage Confluence (macros natives).
 - Publication création/mise à jour sans doublon, statut par cible, historique, nouvelles tentatives, verrous.
 
-- **Sans les API Jira et Confluence** (réglage par défaut) : tickets importés par export CSV ou liste collée, release
+- **Sans les API Jira et Confluence** (réglage par défaut) : tickets importés par export XML, HTML ou CSV, ou liste collée, release
   notes et PV copiés dans Confluence en un clic. Voir [Utilisation sans API](#0-utilisation-sans-les-api-jira-et-confluence).
 
 ---
@@ -62,10 +62,14 @@ Après un changement : `php bin/console cache:clear`.
 
 ### Importer les tickets
 
-*Nouvelle release* › choisir le projet, indiquer la version, puis **déposer un export CSV** de Jira ou **coller une
+*Nouvelle release* › choisir le projet, indiquer la version, puis **déposer un export** de Jira ou **coller une
 liste**. *Analyser la liste* montre le regroupement et ce qui est ignoré, sans rien écrire ; *Créer le brouillon*
 enregistre. Formats reconnus :
 
+- **export XML de Jira** (*Exporter › XML*, conseillé) : type, statut et sa catégorie, Epic, étiquettes, composants,
+  versions, liens et début de la description. Un export limité par Jira est signalé ;
+- **export HTML de Jira**, ou page imprimable **enregistrée au format HTML** (un PDF n'est pas lu). Seules les colonnes
+  affichées sont lues ; si l'Epic n'y figure que par son nom, il n'est retrouvé que si son ticket est dans l'export ;
 - **export CSV de Jira** (*Exporter › CSV*), en français ou en anglais, séparé par « , », « ; » ou tabulation, en UTF-8,
   UTF-16 ou Windows-1252 ; les colonnes répétées (étiquettes, composants) sont réunies ;
 - **tableau copié** depuis Jira ou Excel, avec sa ligne d'en-tête. Colonnes utilisées : *Clé*, *Résumé*, *Type*, *Statut*,
@@ -73,8 +77,10 @@ enregistre. Formats reconnus :
   *Parent key*), *Description* ; les autres sont ignorées ;
 - **une ligne par ticket** : `CCS-101 Export des contrats`, ou `CCS-102 ; Bug ; Date erronée ; Terminé`.
 
-Les fichiers Excel (`.xlsx`) ne sont pas lus : exportez en CSV ou copiez les cellules. Les sous-tâches et les doublons
-sont ignorés, et signalés. 5 Mo au plus (et `upload_max_filesize` de PHP pour un fichier, souvent 2 Mo).
+Les fichiers Excel (`.xlsx`) ne sont pas lus : exportez en XML, HTML ou CSV, ou copiez les cellules. Les sous-tâches et les doublons
+sont ignorés, et signalés. Un export XML ou HTML est converti en tableau dans la zone de texte, où il peut être corrigé
+avant la création. Taille : 30 Mo au plus pour un fichier (5 Mo pour la liste), dans la limite de `upload_max_filesize` et
+`post_max_size` de `php.ini` (souvent 2 et 8 Mo) ; la limite réelle est affichée sous le champ.
 
 - Le regroupement est celui décrit au § 15 (Epic, étiquette, type). Le titre d'un Epic vient de son ticket ou de la colonne
   *Parent summary* ; sinon sa clé sert de titre, à compléter dans l'éditeur.
@@ -664,7 +670,7 @@ src/
     │                      ReleaseDuplicationService, SectionBuilder, IssueTypeMappingResolver,
     │                      JiraTicketMapper, ReleaseNoteViewBuilder, ReleaseNoteRenderer,
     │                      TextFormatter, LinkListParser
-    ├── TicketList/        TicketListParser (CSV, liste collée), TicketListImportService
+    ├── TicketList/        TicketListParser (CSV, liste collée), JiraExportConverter (XML, HTML), TicketListImportService
     ├── Publication/       PublicationService
     ├── ConnectionTestService.php
     └── ProjectConfigurationChecker.php

@@ -31,6 +31,7 @@ final class TicketListParser
         'epic' => ['epic link', 'epic key', 'epic', "lien d'epic", "lien d'epopee", 'lien epic', 'parent', 'parent key', 'cle parent', 'cle du parent'],
         'epicName' => ['parent summary', 'epic summary', 'resume du parent', "resume de l'epic"],
         'description' => ['description'],
+        'url' => ['url'],
     ];
 
     private const DONE = ['termine', 'terminee', 'done', 'closed', 'close', 'clos', 'ferme', 'fermee', 'resolved', 'resolu', 'resolue', 'livre', 'livree', 'delivered', 'released', 'en production', 'mis en production', 'valide', 'validee'];
@@ -50,7 +51,7 @@ final class TicketListParser
     {
         $content = self::toUtf8($content);
         if (str_starts_with($content, "PK\x03\x04") || str_starts_with($content, "\xD0\xCF\x11\xE0")) {
-            throw new \InvalidArgumentException('Fichier Excel non pris en charge : exportez la recherche Jira en CSV, ou copiez les cellules du tableau et collez-les.');
+            throw new \InvalidArgumentException('Fichier Excel non pris en charge : exportez la recherche Jira en XML, HTML ou CSV, ou copiez les cellules du tableau et collez-les.');
         }
         $rows = $this->readTable($content);
         $ignoredLines = [];
@@ -118,7 +119,8 @@ final class TicketListParser
                 $row['status'] = $status;
             }
             $id = trim((string) ($row['id'] ?? ''));
-            $url = $row['url'] ?? ('' === $baseUrl ? '' : rtrim($baseUrl, '/') . '/browse/' . $key);
+            // Lien repris de la liste seulement s'il mène bien à ce ticket.
+            $url = 1 === preg_match('#^https?://[^\s<>"\']+/browse/' . $key . '$#D', (string) ($row['url'] ?? '')) ? $row['url'] : ('' === $baseUrl ? '' : rtrim($baseUrl, '/') . '/browse/' . $key);
 
             $issues[] = new JiraIssue(
                 id: ctype_digit($id) && \strlen($id) <= 50 ? $id : $key,
@@ -283,7 +285,8 @@ final class TicketListParser
         return $records;
     }
 
-    private static function field(?string $header): ?string
+    /** Champ correspondant à un libellé d'en-tête, null si la colonne est ignorée. */
+    public static function field(?string $header): ?string
     {
         $header = self::normalize((string) $header);
         // « Custom field (Epic Link) », « Champs personnalisés (Lien d'épopée) »

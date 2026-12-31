@@ -299,7 +299,47 @@
         $$('[data-select-on-focus]').forEach((input) => input.addEventListener('focus', () => input.select()));
     }
 
+    /* ---------- Dépôt de fichier (glisser-déposer, nom et taille du fichier choisi) ---------- */
+    function initDropzones() {
+        $$('[data-dropzone]').forEach((zone) => {
+            const input = zone.querySelector('input[type=file]');
+            const text = zone.querySelector('[data-dropzone-text]');
+            const action = zone.querySelector('[data-dropzone-action]');
+            const clear = zone.querySelector('[data-dropzone-clear]');
+            const error = zone.parentElement.querySelector('[data-dropzone-error]');
+            const max = Number(zone.dataset.maxBytes);
+            const idle = text.textContent;
+            const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(n / 1024))} Ko`);
+            const fail = (message) => { error.textContent = message; error.hidden = !message; };
+            const update = () => {
+                let file = input.files[0];
+                fail('');
+                if (file && file.size > max) {
+                    fail(`« ${file.name} » est trop volumineux (${size(file.size)}, ${size(max)} au plus). Exportez moins de tickets, ou augmentez upload_max_filesize et post_max_size dans php.ini.`);
+                    input.value = '';
+                    file = null;
+                }
+                zone.classList.toggle('has-file', !!file);
+                text.textContent = file ? `${file.name} (${size(file.size)})` : idle;
+                action.textContent = file ? 'Changer de fichier' : 'Choisir un fichier';
+                clear.hidden = !file;
+            };
+            input.addEventListener('change', update);
+            clear.addEventListener('click', () => { input.value = ''; update(); input.focus(); });
+            ['dragenter', 'dragover'].forEach((type) => zone.addEventListener(type, (e) => { e.preventDefault(); zone.classList.add('is-over'); }));
+            zone.addEventListener('dragleave', (e) => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('is-over'); });
+            zone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                zone.classList.remove('is-over');
+                if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; update(); }
+            });
+            zone.classList.add('is-enhanced');
+            update();
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        initDropzones();
         initCollections();
         initSidebar();
         initDismiss();

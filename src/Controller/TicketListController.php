@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\Project;
 use App\Entity\Release;
 use App\Service\ReleaseNote\ReleaseAlreadyExistsException;
+use App\Service\TicketList\JiraExportConverter;
 use App\Service\TicketList\TicketListImportService;
 use App\Service\TicketList\TicketListParser;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -15,15 +16,17 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Tickets importés sans API Jira : export CSV déposé ou liste collée. L'aperçu et la confirmation partagent le
+ * Tickets importés sans API Jira : export Jira (XML, HTML, CSV) déposé ou liste collée. L'aperçu et la confirmation partagent le
  * même formulaire : le contenu analysé reste dans la page, rien n'est mémorisé côté serveur.
  */
 #[Route('/releases')]
 final class TicketListController extends AbstractAppController
 {
     private const MAX_BYTES = 5_000_000;
+    /** Un export XML ou HTML contient aussi commentaires et champs inutiles, retirés à la lecture. */
+    private const MAX_FILE_BYTES = 30_000_000;
 
-    public function __construct(private readonly TicketListImportService $service)
+    public function __construct(private readonly TicketListImportService $service, private readonly JiraExportConverter $converter)
     {
     }
 
@@ -45,11 +48,12 @@ final class TicketListController extends AbstractAppController
             'all_done' => $payload->getBoolean('all_done'),
         ];
         $list = $preview = $error = $existing = null;
+        $notices = [];
 
         if ($request->isMethod('POST')) {
             $this->assertCsrf($request, 'list-import-' . $project->getId());
             try {
-                $data['content'] = $this->content($request);
+                ['content' => $data['content'], 'warnings' => $notices] = $this->content($request);
                 if ('' === $data['version'] || mb_strlen($data['version']) > 100) {
                     throw new \InvalidArgumentException('Indiquez le nom de la version (100 caractères au plus).');
                 }
@@ -82,6 +86,8 @@ final class TicketListController extends AbstractAppController
             'project' => $project,
             'data' => $data,
             'list' => $list,
+            'notices' => $notices,
+            'max_file_bytes' => self::maxFileBytes(),
             'preview' => $preview,
             'existing' => $existing,
             'error' => $error,
@@ -101,11 +107,12 @@ final class TicketListController extends AbstractAppController
         \assert(null !== $project);
         $data = ['content' => $request->getPayload()->getString('content'), 'all_done' => $request->getPayload()->getBoolean('all_done')];
         $list = $plan = $error = null;
+        $notices = [];
 
         if ($request->isMethod('POST')) {
             $this->assertCsrf($request, 'list-update-' . $release->getId());
             try {
-                $data['content'] = $this->content($request);
+                ['content' => $data['content'], 'warnings' => $notices] = $this->content($request);
                 $list = $this->service->read($project, $data['content'], $data['all_done']);
                 if ([] === $list->issues) {
                     throw new \InvalidArgumentException('Aucun ticket reconnu dans la liste. ' . implode(' ', $list->warnings));
@@ -127,26 +134,42 @@ final class TicketListController extends AbstractAppController
             'project' => $project,
             'data' => $data,
             'list' => $list,
+            'notices' => $notices,
+            'max_file_bytes' => self::maxFileBytes(),
             'plan' => $plan,
             'error' => $error,
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    /** Contenu du fichier déposé (prioritaire) ou de la zone de texte, en UTF-8. */
-    private function content(Request $request): string
+    /**
+     * Contenu du fichier déposé (prioritaire) ou de la zone de texte, en UTF-8 ; exports XML et HTML convertis en tableau.
+     *
+     * @return array{content: string, warnings: list<string>}
+     */
+    private function content(Request $request): array
     {
         $file = $request->files->get('file');
         $content = $request->getPayload()->getString('content');
         if ($file instanceof UploadedFile) {
+            if (\in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || (int) $file->getSize() > self::maxFileBytes()) {
+                throw new \InvalidArgumentException(sprintf('Fichier trop volumineux (%d Mo au plus) : exportez moins de tickets, ou augmentez upload_max_filesize et post_max_size dans php.ini.', intdiv(self::maxFileBytes(), 1024 * 1024)));
+            }
             if (!$file->isValid()) {
                 throw new \InvalidArgumentException('Fichier non reçu : ' . $file->getErrorMessage());
             }
-            $content = TicketListParser::toUtf8($file->getContent());
+            $content = $file->getContent();
         }
-        if (\strlen($content) > self::MAX_BYTES) {
-            throw new \InvalidArgumentException('Liste trop volumineuse (5 Mo au plus) : exportez moins de colonnes.');
+        $converted = $this->converter->convert(TicketListParser::toUtf8($content));
+        if (\strlen($converted['content']) > self::MAX_BYTES) {
+            throw new \InvalidArgumentException('Liste trop volumineuse (5 Mo au plus) : exportez moins de tickets ou de colonnes.');
         }
 
-        return $content;
+        return $converted;
+    }
+
+    /** Limite de l'application ou de PHP (upload_max_filesize, post_max_size), la plus basse. */
+    private static function maxFileBytes(): int
+    {
+        return (int) min(self::MAX_FILE_BYTES, UploadedFile::getMaxFilesize());
     }
 }

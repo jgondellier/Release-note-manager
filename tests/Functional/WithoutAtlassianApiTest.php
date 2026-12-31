@@ -131,6 +131,24 @@ final class WithoutAtlassianApiTest extends WebTestCaseBase
         @unlink($path);
     }
 
+    public function testXmlAndHtmlFiles(): void
+    {
+        $project = $this->project();
+        foreach (['export.xml' => 5, 'export.html' => 3] as $name => $count) {
+            $crawler = $this->client->request('GET', '/releases/import/' . $project->getId());
+            self::assertSelectorExists('[data-dropzone] input[type=file][accept*=".xml"][accept*=".html"]');
+            $form = $crawler->selectButton('Analyser la liste')->form(['version' => $name]);
+            $file = new UploadedFile(__DIR__ . '/../Fixtures/jira/' . $name, $name, null, null, true);
+            $this->client->request('POST', $form->getUri(), $form->getPhpValues(), ['file' => $file]);
+            self::assertResponseIsSuccessful();
+            // La liste convertie, visible et modifiable, sert à la création sans redéposer le fichier.
+            $this->client->submit($this->client->getCrawler()->selectButton('Créer le brouillon')->form());
+            self::assertResponseRedirects();
+            $release = $this->em->getRepository(Release::class)->findOneBy([], ['id' => 'DESC']);
+            self::assertCount($count, $release->getTickets());
+        }
+    }
+
     public function testInvalidAndExistingVersion(): void
     {
         $project = $this->project();
